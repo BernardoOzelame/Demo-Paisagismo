@@ -96,6 +96,8 @@ npm run dev                 # http://localhost:5173 (proxy de /api para a porta 
 |---|---|---|
 | `DB_HOST` / `DB_PORT` | `localhost` / `3306` | Servidor MySQL |
 | `DB_USER` / `DB_PASSWORD` / `DB_NAME` | obrigatórias | Credenciais e banco |
+| `DB_SSL` | `false` | Conexão TLS com verificação do certificado (use em produção com banco gerenciado) |
+| `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | `false` | Necessário no MySQL 8 sem TLS (autenticação `caching_sha2_password`). Permite que alguém no caminho da rede troque a chave, então só ligue em rede isolada (Docker, CI) |
 | `JWT_SECRET` | obrigatória (mín. 32 caracteres) | Segredo de assinatura dos tokens |
 | `JWT_EXPIRES_IN` | `5h` | Validade do token |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | Origens liberadas no CORS (separadas por vírgula) |

@@ -44,6 +44,8 @@ jobs:
       DB_USER: paisagismo
       DB_PASSWORD: senha-ci
       DB_NAME: paisagismo_test
+      # Banco descartável na rede isolada do runner; MySQL 8.4 sem TLS exige isto
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: 'true'
       JWT_SECRET: segredo-apenas-para-o-ci-com-mais-de-32-caracteres
       CRON_ENABLED: 'false'
 

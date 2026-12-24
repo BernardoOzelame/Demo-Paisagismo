@@ -1,5 +1,7 @@
 import type { Knex } from 'knex'
 import bcrypt from 'bcryptjs'
+import { type RegraRecorrencia, vencimentosDevidos } from '../../src/modules/recorrencias/calendario'
+import { hojeNoFuso } from '../../src/utils/datas'
 
 /**
  * Dados 100% fictícios para demonstração.
@@ -10,8 +12,9 @@ import bcrypt from 'bcryptjs'
  * As datas são relativas ao dia em que o seed roda, para a demo sempre ter
  * contas vencidas, a vencer e pagas.
  *
- * As contas das recorrências NÃO são inseridas aqui: o próprio motor de
- * geração cria esses lançamentos quando a API sobe.
+ * Das recorrências, o seed só cria o histórico já pago (ciclos com mais de 10
+ * dias), usando o mesmo calendário do motor. Os ciclos recentes ficam para o
+ * próprio motor gerar quando a API sobe, como aconteceria em produção.
  */
 
 export const USUARIO_DEMO = { email: 'demo@paisagismo.dev', senha: 'demo1234' }
@@ -91,4 +94,39 @@ export async function seed(knex: Knex): Promise<void> {
     { descricao: 'Jardineiro auxiliar (diária semanal)', valor: 180.0, frequencia: 'semanal', diaVencimento: 5, diasAntecedencia: 0, dataInicio: primeiroDiaDoMes(1), idCategoria: idsCategoria['Serviços terceirizados'] },
     { descricao: 'Licenciamento do veículo', valor: 165.0, frequencia: 'anual', diaVencimento: 15, mesVencimento: 3, diasAntecedencia: 30, dataInicio: primeiroDiaDoMes(12), idCategoria: idsCategoria['Impostos e taxas'] },
   ])
+
+  // Histórico pago das recorrências
+  const hoje = hojeNoFuso(process.env.APP_TIMEZONE ?? 'America/Sao_Paulo')
+  const limitePago = dataRelativa(-10)
+  const recorrencias = (await knex('contasPagarRecorrencias').select('*')) as (RegraRecorrencia & {
+    id: number
+    descricao: string
+    valor: number
+    idCategoria: number | null
+  })[]
+  for (const rec of recorrencias) {
+    const regra: RegraRecorrencia = {
+      frequencia: rec.frequencia,
+      diaVencimento: rec.diaVencimento,
+      mesVencimento: rec.mesVencimento,
+      diasAntecedencia: rec.diasAntecedencia,
+      dataInicio: rec.dataInicio,
+      dataFim: rec.dataFim,
+    }
+    const { datas } = vencimentosDevidos(regra, { ultimoVencimento: null, hoje })
+    const pagas = datas.filter(d => d <= limitePago)
+    if (pagas.length) {
+      await knex('contasPagar').insert(
+        pagas.map(dataVencimento => ({
+          idRecorrencia: rec.id,
+          idCategoria: rec.idCategoria,
+          descricao: rec.descricao,
+          valor: rec.valor,
+          dataVencimento,
+          status: 'pago',
+          dataPagamento: dataVencimento,
+        })),
+      )
+    }
+  }
 }

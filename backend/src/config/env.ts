@@ -12,6 +12,12 @@ const dbSchema = z.object({
   DB_USER: z.string().min(1, 'DB_USER é obrigatório'),
   DB_PASSWORD: z.string().min(1, 'DB_PASSWORD é obrigatório'),
   DB_NAME: z.string().min(1, 'DB_NAME é obrigatório'),
+  // TLS com verificação de certificado (recomendado para banco gerenciado em produção)
+  DB_SSL: z.enum(['true', 'false']).default('false').transform(v => v === 'true'),
+  // MySQL 8 (caching_sha2_password) sem TLS exige buscar a chave pública do
+  // servidor, o que permite troca da chave por quem estiver no caminho da rede.
+  // Só ligue em rede isolada (rede interna do Docker, CI).
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: z.enum(['true', 'false']).default('false').transform(v => v === 'true'),
 })
 
 const appSchema = dbSchema.extend({
@@ -30,6 +36,14 @@ const appSchema = dbSchema.extend({
 })
 
 export type DbEnv = z.infer<typeof dbSchema>
+
+/** Opções de segurança da conexão, compartilhadas pelo pool da API e pelo Knex. */
+export function opcoesSegurancaDb(cfg: DbEnv) {
+  return {
+    ...(cfg.DB_SSL ? { ssl: { rejectUnauthorized: true } } : {}),
+    ...(cfg.DB_ALLOW_PUBLIC_KEY_RETRIEVAL ? { allowPublicKeyRetrieval: true } : {}),
+  }
+}
 export type AppEnv = z.infer<typeof appSchema>
 
 function validar<T extends z.ZodType>(schema: T): z.infer<T> {

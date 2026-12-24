@@ -1,5 +1,5 @@
 import mysql from 'mysql2/promise'
-import { dbEnv } from './env'
+import { dbEnv, opcoesSegurancaDb } from './env'
 
 const cfg = dbEnv()
 
@@ -22,6 +22,7 @@ export const pool = mysql.createPool({
   decimalNumbers: true,
   waitForConnections: true,
   connectionLimit: 10,
+  ...opcoesSegurancaDb(cfg),
 })
 
 export type Db = Pick<typeof pool, 'query' | 'execute'>
