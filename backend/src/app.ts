@@ -10,6 +10,7 @@ import { categoriasRoutes } from './modules/categorias/categorias.routes'
 import { clientesRoutes } from './modules/clientes/clientes.routes'
 import { contasPagarRoutes } from './modules/contasPagar/contasPagar.routes'
 import { contasReceberRoutes } from './modules/contasReceber/contasReceber.routes'
+import { notificacoesRoutes } from './modules/notificacoes/notificacoes.routes'
 import { produtosRoutes } from './modules/produtos/produtos.routes'
 import { recorrenciasRoutes } from './modules/recorrencias/recorrencias.routes'
 import { usuariosRoutes } from './modules/usuarios/usuarios.routes'
@@ -41,6 +42,7 @@ export function criarApp() {
   api.use('/contas-receber', autenticar, contasReceberRoutes)
   api.use('/produtos', autenticar, produtosRoutes)
   api.use('/usuarios', autenticar, usuariosRoutes)
+  api.use('/notificacoes', autenticar, notificacoesRoutes)
   app.use('/api', api)
 
   app.use((_req, res) => {

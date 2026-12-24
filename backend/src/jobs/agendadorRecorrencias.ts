@@ -22,11 +22,12 @@ async function executar(origem: string) {
   }
 }
 
-export function iniciarAgendadorRecorrencias() {
+/** Devolve a promessa da rodada inicial (já trata os próprios erros). */
+export function iniciarAgendadorRecorrencias(): Promise<void> {
   const { RECORRENCIA_CRON, APP_TIMEZONE, CRON_ENABLED } = env()
   if (!CRON_ENABLED) {
     console.log('[recorrencias] agendador desligado (CRON_ENABLED=false).')
-    return
+    return Promise.resolve()
   }
   if (!cron.validate(RECORRENCIA_CRON)) {
     throw new Error(`RECORRENCIA_CRON inválida: "${RECORRENCIA_CRON}"`)
@@ -36,5 +37,5 @@ export function iniciarAgendadorRecorrencias() {
     timezone: APP_TIMEZONE,
     noOverlap: true,
   })
-  void executar('inicialização')
+  return executar('inicialização')
 }
