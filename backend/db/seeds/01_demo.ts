@@ -36,7 +36,12 @@ export async function seed(knex: Knex): Promise<void> {
   await knex('contasReceberRecebimentos').del()
   await knex('contasReceber').del()
   await knex('anexos').del()
+  // Movimentações e contas referenciam pedidos; pedidos referenciam orçamentos
   await knex('movimentacoesEstoque').del()
+  await knex('itensPedido').del()
+  await knex('pedidos').del()
+  await knex('itensOrcamento').del()
+  await knex('orcamentos').del()
   await knex('produtos').whereNotNull('idProdutoMaster').del()
   await knex('produtos').del()
   await knex('contasPagar').del()
@@ -248,4 +253,107 @@ export async function seed(knex: Knex): Promise<void> {
   await receber({ descricao: 'Venda avulsa de mudas no balcão', valor: 145.5, dataVencimento: dataRelativa(2), idCategoria: idsCategoria['Ornamentais'] })
   await receber({ descricao: 'Orçamento recusado pelo cliente', valor: 900, dataVencimento: dataRelativa(-1), idCliente: idsCliente[5], idCategoria: servico, status: 'cancelado' })
 
+  await semearOrcamentosEPedidos(knex, { idsCliente, idUsuario: idUsuarioDemo! })
+}
+
+/**
+ * Orçamentos e pedidos passam pelos mesmos serviços da API: preço do
+ * cadastro, baixa de estoque com movimentação (saldo = soma), parcelas como
+ * contas a receber, recebimentos e cancelamento com devolução. Só a data do
+ * documento é ajustada depois, para a demo ter histórico.
+ */
+async function semearOrcamentosEPedidos(knex: Knex, { idsCliente, idUsuario }: { idsCliente: number[]; idUsuario: number }) {
+  const { pool } = await import('../../src/config/db.js')
+  const Orcamentos = await import('../../src/modules/orcamentos/orcamentos.service.js')
+  const Pedidos = await import('../../src/modules/pedidos/pedidos.service.js')
+  const Contas = await import('../../src/modules/contasReceber/contasReceber.service.js')
+  try {
+    const produto = Object.fromEntries(
+      (await knex('produtos').select('id', 'codigo')).map((p: { id: number; codigo: string }) => [p.codigo, p.id]),
+    ) as Record<string, number>
+    const item = (codigo: string, quantidade: number, observacao: string | null = null) =>
+      ({ idProduto: produto[codigo]!, quantidade, observacao })
+    const cliente = (i: number) => idsCliente[i]!
+    const mensal = (inicio: number, n: number) => Array.from({ length: n }, (_, i) => dataRelativa(inicio + i * 30))
+    const datar = (tabela: 'orcamentos' | 'pedidos', id: number, dias: number) =>
+      knex(tabela).where({ id }).update({ data: dataRelativa(dias) })
+    const orcamento = (dados: Record<string, unknown>) => Orcamentos.criar({
+      descontoTipo: 'valor', descontoValor: 0, validade: null, formaPagamento: null, numeroParcelas: null,
+      observacao: null, status: 'rascunho', ...dados,
+    } as Parameters<typeof Orcamentos.criar>[0], idUsuario)
+    const pedido = (dados: Record<string, unknown>) => Pedidos.criar({
+      descontoTipo: 'valor', descontoValor: 0, observacao: null, ...dados,
+    } as Parameters<typeof Pedidos.criar>[0], idUsuario)
+
+    // Rascunho em elaboração
+    await orcamento({
+      idCliente: cliente(0), validade: dataRelativa(20), formaPagamento: 'pix', numeroParcelas: 1,
+      itens: [item('MUD-003', 12), item('INS-001', 20), item('SRV-001', 4, 'Plantio no canteiro da entrada')],
+      observacao: 'Canteiro de lavandas na entrada da casa.',
+    })
+    // Enviado e com validade vencida
+    const vencido = await orcamento({
+      idCliente: cliente(1), status: 'enviado', validade: dataRelativa(-3),
+      itens: [item('FRU-001', 1), item('FRU-002', 2), item('INS-003', 3)], formaPagamento: 'cartao', numeroParcelas: 2,
+    })
+    await datar('orcamentos', vencido.id, -18)
+    // Recusado pelo cliente
+    const recusado = await orcamento({
+      idCliente: cliente(5), status: 'enviado', itens: [item('GRA-002', 40), item('SRV-001', 6)],
+    })
+    await Orcamentos.atualizarStatus(recusado.id, 'cancelado')
+    await datar('orcamentos', recusado.id, -25)
+    // Aprovado aguardando conversão
+    await orcamento({
+      idCliente: cliente(3), status: 'aprovado', validade: dataRelativa(10), descontoTipo: 'percentual', descontoValor: 5,
+      itens: [item('MUD-002', 2), item('VAS-001-M', 2), item('SUC-001', 6)], formaPagamento: 'boleto', numeroParcelas: 3,
+      observacao: 'Decoração da área externa do restaurante.',
+    })
+
+    // Convertido em pedido parcelado em 3x, com a 1ª parcela recebida
+    const convertido = await orcamento({
+      idCliente: cliente(2), status: 'aprovado', validade: dataRelativa(5), descontoTipo: 'valor', descontoValor: 50,
+      itens: [item('GRA-001', 80), item('MUD-001', 4), item('INS-004', 6)], formaPagamento: 'boleto', numeroParcelas: 3,
+      observacao: 'Reforma do jardim do condomínio.',
+    })
+    await datar('orcamentos', convertido.id, -40)
+    const doOrcamento = await Orcamentos.converter(convertido.id, {
+      pagamento: { forma: 'boleto', vencimentos: mensal(-30, 3), receberAgora: false, observacao: null }, observacao: null,
+    }, idUsuario)
+    await datar('pedidos', doOrcamento.id, -35)
+    await Contas.receber(doOrcamento.parcelas[0]!.id, { forma: 'boleto', dataRecebimento: dataRelativa(-29) }, idUsuario)
+
+    // À vista, recebido na hora: aparece como atendido
+    const avista = await pedido({
+      idCliente: cliente(3), itens: [item('MUD-003', 6), item('VAS-001-P', 3)],
+      pagamento: { forma: 'pix', vencimentos: [dataRelativa(-10)], receberAgora: true, observacao: null },
+    })
+    await datar('pedidos', avista.id, -10)
+
+    // Parcelado com a 1ª parcela vencida: pagamento atrasado
+    const atrasado = await pedido({
+      idCliente: cliente(4), descontoTipo: 'percentual', descontoValor: 10,
+      itens: [item('FRU-002', 3), item('INS-003', 2)],
+      pagamento: { forma: 'cartao', vencimentos: mensal(-5, 2), receberAgora: false, observacao: 'Cartão em 2x' },
+    })
+    await datar('pedidos', atrasado.id, -6)
+
+    // Em aberto: serviço ainda não iniciado
+    const emAberto = await pedido({
+      idCliente: cliente(1), itens: [item('SRV-001', 8), item('INS-002', 2.5)],
+      pagamento: { forma: 'dinheiro', vencimentos: [dataRelativa(7)], receberAgora: false, observacao: null },
+      observacao: 'Executar após a chuva prevista.',
+    })
+    await Pedidos.atualizarStatus(emAberto.id, 'emAberto')
+
+    // Cancelado: estoque devolvido e parcelas canceladas
+    const cancelado = await pedido({
+      idCliente: cliente(0), itens: [item('MUD-001', 2), item('VAS-001-G', 1)],
+      pagamento: { forma: 'pix', vencimentos: [dataRelativa(-2)], receberAgora: false, observacao: null },
+    })
+    await datar('pedidos', cancelado.id, -4)
+    await Pedidos.cancelar(cancelado.id, idUsuario)
+  } finally {
+    await pool.end()
+  }
 }

@@ -29,6 +29,7 @@ const SELECT_CONTA = `
          cr.status AS statusGravado,
          cr.idCliente, cli.nome AS clienteNome,
          cr.idCategoria, cat.nome AS categoriaNome,
+         cr.idPedido,
          cr.observacao, cr.created_at, cr.updated_at
     FROM contasReceber cr
     LEFT JOIN clientes cli ON cli.id = cr.idCliente
@@ -41,6 +42,8 @@ export interface ContaReceber extends RowDataPacket {
   valorRecebido: number
   status: 'pendente' | 'parcial' | 'atrasado' | 'recebido' | 'cancelado'
   statusGravado: SituacaoConta['status']
+  idCliente: number | null
+  idPedido: number | null
 }
 
 export async function listar(filtros: ContaReceberListar) {
@@ -134,6 +137,12 @@ export async function atualizar(id: number, dados: ContaReceberAtualizar) {
   const atual = await buscarPorId(id)
   if (atual.statusGravado === 'recebido') throw new AppError('Esta conta já foi recebida e não pode ser alterada.')
   if (atual.statusGravado === 'cancelado') throw new AppError('Esta conta está cancelada e não pode ser alterada.')
+  // Parcela de pedido: valor e cliente vêm do pedido (as parcelas somam o
+  // total dele). Vencimento, descrição e categoria continuam editáveis.
+  if (atual.idPedido && ((dados.valor !== undefined && dados.valor !== atual.valor)
+    || (dados.idCliente !== undefined && dados.idCliente !== atual.idCliente))) {
+    throw new AppError(`Esta conta é parcela do pedido #${atual.idPedido}: valor e cliente não podem ser alterados aqui.`)
+  }
   await garantirClienteValido(dados.idCliente)
 
   if (Object.keys(dados).length) {
@@ -242,6 +251,9 @@ export async function estornar(id: number, idRecebimento: number) {
 export async function cancelar(id: number) {
   const atual = await buscarPorId(id)
   if (atual.statusGravado === 'cancelado') throw new AppError('Esta conta já está cancelada.')
+  if (atual.idPedido) {
+    throw new AppError(`Esta conta é parcela do pedido #${atual.idPedido}. Para cancelá-la, cancele o pedido.`)
+  }
   if (atual.statusGravado !== 'pendente') {
     throw new AppError('Esta conta tem recebimentos. Estorne-os antes de cancelar.')
   }
