@@ -4,24 +4,29 @@ import { AppError } from '../../utils/AppError'
 import { idParam } from '../../utils/validacao'
 import * as AnexoService from './anexos.service'
 
-/** Montado em /contas-pagar/:id/anexos */
-export const anexosDaContaRoutes = Router({ mergeParams: true })
+/** Rotas de anexos de um dono, montadas em /<recurso>/:id/anexos. */
+export function criarRotasDeAnexos(dono: AnexoService.DonoAnexo) {
+  const rotas = Router({ mergeParams: true })
+  const idDono = (req: { params: unknown }) => idParam((req.params as { id?: string }).id)
 
-anexosDaContaRoutes.get('/', async (req, res) => {
-  res.json(await AnexoService.listar(idParam((req.params as { id?: string }).id)))
-})
+  rotas.get('/', async (req, res) => {
+    res.json(await AnexoService.listar(dono, idDono(req)))
+  })
 
-anexosDaContaRoutes.post('/', uploadArquivo, async (req, res) => {
-  const idConta = idParam((req.params as { id?: string }).id)
-  if (!req.file) throw new AppError('Nenhum arquivo enviado (campo "arquivo").', 400)
-  res.status(201).json(await AnexoService.criar(idConta, req.file))
-})
+  rotas.post('/', uploadArquivo, async (req, res) => {
+    if (!req.file) throw new AppError('Nenhum arquivo enviado (campo "arquivo").', 400)
+    res.status(201).json(await AnexoService.criar(dono, idDono(req), req.file))
+  })
 
-anexosDaContaRoutes.delete('/:anexoId', async (req, res) => {
-  const idConta = idParam((req.params as { id?: string }).id)
-  await AnexoService.excluir(idConta, idParam(req.params.anexoId))
-  res.status(204).send()
-})
+  rotas.delete('/:anexoId', async (req, res) => {
+    await AnexoService.excluir(dono, idDono(req), idParam(req.params.anexoId))
+    res.status(204).send()
+  })
+  return rotas
+}
+
+export const anexosDaContaRoutes = criarRotasDeAnexos(AnexoService.DONOS.contaPagar)
+export const anexosDoProdutoRoutes = criarRotasDeAnexos(AnexoService.DONOS.produto)
 
 // Só imagens e PDF abrem no navegador; o resto é sempre baixado.
 const EXIBIVEIS_INLINE = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'])

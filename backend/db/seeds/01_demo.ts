@@ -36,6 +36,9 @@ export async function seed(knex: Knex): Promise<void> {
   await knex('contasReceberRecebimentos').del()
   await knex('contasReceber').del()
   await knex('anexos').del()
+  await knex('movimentacoesEstoque').del()
+  await knex('produtos').whereNotNull('idProdutoMaster').del()
+  await knex('produtos').del()
   await knex('contasPagar').del()
   await knex('contasPagarRecorrencias').del()
   await knex('categorias').whereNotNull('idPai').del() // filhas antes das raízes (FK idPai)
@@ -66,6 +69,62 @@ export async function seed(knex: Knex): Promise<void> {
   const idsCategoria = Object.fromEntries(
     (await knex('categorias').select('id', 'nome')).map((c: { id: number; nome: string }) => [c.nome, c.id]),
   ) as Record<string, number>
+
+  // Produtos: [nome, código, categoria, unidade, custo, venda, saldo, mínimo, nome científico]
+  type LinhaProduto = [string, string, string, string, number, number, number, number, string | null]
+  const produtos: LinhaProduto[] = [
+    ['Ipê-amarelo (muda 1,5 m)', 'MUD-001', 'Ornamentais', 'UN', 38, 79.9, 24, 10, 'Handroanthus albus'],
+    ['Palmeira-ráfis', 'MUD-002', 'Ornamentais', 'UN', 45, 99, 6, 8, 'Rhapis excelsa'],
+    ['Lavanda', 'MUD-003', 'Ornamentais', 'UN', 9.5, 22, 40, 15, 'Lavandula angustifolia'],
+    ['Buxinho', 'MUD-004', 'Ornamentais', 'UN', 12, 29.9, 0, 10, 'Buxus sempervirens'],
+    ['Jabuticabeira (muda enxertada)', 'FRU-001', 'Frutíferas', 'UN', 60, 139, 5, 3, 'Plinia cauliflora'],
+    ['Limoeiro-taiti', 'FRU-002', 'Frutíferas', 'UN', 35, 74.9, 12, 4, 'Citrus latifolia'],
+    ['Grama-esmeralda', 'GRA-001', 'Gramas', 'M2', 7.8, 16.5, 320.5, 100, 'Zoysia japonica'],
+    ['Grama-são-carlos', 'GRA-002', 'Gramas', 'M2', 8.5, 18, 45, 80, 'Axonopus compressus'],
+    ['Echeveria (vaso 9 cm)', 'SUC-001', 'Suculentas', 'UN', 4.5, 12.9, 60, 20, 'Echeveria elegans'],
+    ['Húmus de minhoca', 'INS-001', 'Adubos e fertilizantes', 'KG', 1.9, 4.5, 180, 50, null],
+    ['NPK 10-10-10', 'INS-002', 'Adubos e fertilizantes', 'KG', 6.2, 13.9, 12.5, 25, null],
+    ['Substrato para vasos (saco 25 kg)', 'INS-003', 'Substratos', 'Saco', 18, 34.9, 30, 10, null],
+    ['Casca de pinus média', 'INS-004', 'Substratos', 'Saco', 15, 29, 14, 5, null],
+    ['Óleo de neem (500 ml)', 'INS-005', 'Defensivos', 'UN', 22, 44.9, 9, 4, null],
+  ]
+  const idsProduto: Record<string, number> = {}
+  const idUsuarioSeed = (await knex('usuarios').where({ email: USUARIO_DEMO.email }).first('id')).id as number
+  for (const [nome, codigo, categoria, unidadeMedida, precoCusto, precoVenda, saldo, quantidadeMin, nomeCientifico] of produtos) {
+    // Histórico: entrada inicial maior e uma saída, terminando no saldo atual
+    const inicial = saldo + Math.max(2, Math.round(saldo * 0.25))
+    const saida = inicial - saldo
+    const [id] = await knex('produtos').insert({
+      nome, codigo, idCategoria: idsCategoria[categoria], unidadeMedida, precoCusto, precoVenda,
+      quantidade: saldo, quantidadeMin, nomeCientifico,
+    })
+    idsProduto[codigo] = id as number
+    await knex('movimentacoesEstoque').insert([
+      { idProduto: id, tipo: 'entrada', quantidade: inicial, saldoAnterior: 0, saldoApos: inicial, motivo: 'Estoque inicial', idUsuario: idUsuarioSeed, created_at: `${dataRelativa(-30)} 09:00:00` },
+      { idProduto: id, tipo: 'saida', quantidade: -saida, saldoAnterior: inicial, saldoApos: saldo, motivo: 'Uso em obra', idUsuario: idUsuarioSeed, created_at: `${dataRelativa(-7)} 15:30:00` },
+    ])
+  }
+  // Produto com variações: o pai não tem saldo próprio
+  const [idVaso] = await knex('produtos').insert({
+    nome: 'Vaso de cerâmica esmaltada', codigo: 'VAS-001', idCategoria: idsCategoria['Vasos e acessórios'],
+    unidadeMedida: 'UN', precoCusto: 0, precoVenda: 0, quantidade: 0, descricao: 'Disponível em três tamanhos.',
+  })
+  for (const [tam, custo, venda, saldo] of [['P', 28, 59.9, 15], ['M', 45, 94.9, 8], ['G', 72, 149.9, 2]] as const) {
+    const [id] = await knex('produtos').insert({
+      nome: `Vaso de cerâmica esmaltada ${tam}`, codigo: `VAS-001-${tam}`, idProdutoMaster: idVaso,
+      idCategoria: idsCategoria['Vasos e acessórios'], unidadeMedida: 'UN', precoCusto: custo, precoVenda: venda,
+      quantidade: saldo, quantidadeMin: 3,
+    })
+    await knex('movimentacoesEstoque').insert({
+      idProduto: id, tipo: 'entrada', quantidade: saldo, saldoAnterior: 0, saldoApos: saldo,
+      motivo: 'Estoque inicial', idUsuario: idUsuarioSeed, created_at: `${dataRelativa(-20)} 10:00:00`,
+    })
+  }
+  // Produto que não controla estoque (serviço vendido como item)
+  await knex('produtos').insert({
+    nome: 'Mão de obra: plantio (hora)', codigo: 'SRV-001', idCategoria: idsCategoria['Manutenção de jardins'],
+    unidadeMedida: 'UN', precoCusto: 0, precoVenda: 85, controlaEstoque: false,
+  })
 
   const clientes = [
     { tipo: 'fisica', nome: 'Ana Exemplo da Silva', cpfcnpj: '111.444.777-35', telefone: '(11) 0000-0001', whatsapp: '(11) 90000-0001', email: 'ana.exemplo@example.com', observacao: 'Prefere contato pela manhã.' },

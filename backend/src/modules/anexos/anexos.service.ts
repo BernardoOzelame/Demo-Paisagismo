@@ -2,11 +2,39 @@ import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import { pool } from '../../config/db'
 import { AppError } from '../../utils/AppError'
 
-export const MAX_ANEXOS_POR_CONTA = 5
+/**
+ * Um anexo pertence a exatamente um dono (conta a pagar, produto...), cada
+ * um com sua coluna de FK. O original usava o par tipoReferencia/idReferencia,
+ * sem integridade: dava para anexar a uma conta que não existia.
+ */
+export interface DonoAnexo {
+  coluna: 'idContaPagar' | 'idProduto'
+  tabela: string
+  rotulo: string
+  /** Condição extra para o dono contar como existente (ex.: não excluído). */
+  filtro: string
+  max: number
+  /** Tipos aceitos para este dono; ausente = os do middleware de upload. */
+  tipos?: readonly string[]
+}
+
+export const DONOS = {
+  contaPagar: { coluna: 'idContaPagar', tabela: 'contasPagar', rotulo: 'Conta a pagar', filtro: '1 = 1', max: 5 },
+  produto: {
+    coluna: 'idProduto', tabela: 'produtos', rotulo: 'Produto', filtro: `status <> 'excluido'`, max: 10,
+    tipos: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+  },
+} satisfies Record<string, DonoAnexo>
+
+/** Mantido para quem já usava a constante. */
+export const MAX_ANEXOS_POR_CONTA = DONOS.contaPagar.max
+
+const COLUNAS_META = 'id, idContaPagar, idProduto, nomeOriginal, mimeType, tamanho, created_at'
 
 interface AnexoMeta extends RowDataPacket {
   id: number
-  idContaPagar: number
+  idContaPagar: number | null
+  idProduto: number | null
   nomeOriginal: string
   mimeType: string
   tamanho: number
@@ -36,64 +64,67 @@ export function conteudoConfere(mimeType: string, buffer: Buffer): boolean {
   return verificar ? verificar(buffer) : true
 }
 
-async function garantirConta(idContaPagar: number) {
-  const [[conta]] = await pool.query<RowDataPacket[]>('SELECT id FROM contasPagar WHERE id = ?', [idContaPagar])
-  if (!conta) throw new AppError('Conta a pagar não encontrada.', 404)
+async function garantirDono(dono: DonoAnexo, idDono: number) {
+  const [[linha]] = await pool.query<RowDataPacket[]>(
+    `SELECT id FROM ${dono.tabela} WHERE id = ? AND ${dono.filtro}`,
+    [idDono],
+  )
+  if (!linha) throw new AppError(`${dono.rotulo} não encontrado(a).`, 404)
 }
 
-export async function listar(idContaPagar: number) {
-  await garantirConta(idContaPagar)
+export async function listar(dono: DonoAnexo, idDono: number) {
+  await garantirDono(dono, idDono)
   const [rows] = await pool.query<AnexoMeta[]>(
-    `SELECT id, idContaPagar, nomeOriginal, mimeType, tamanho, created_at
-       FROM anexos WHERE idContaPagar = ? ORDER BY created_at ASC, id ASC`,
-    [idContaPagar],
+    `SELECT ${COLUNAS_META} FROM anexos WHERE ${dono.coluna} = ? ORDER BY created_at ASC, id ASC`,
+    [idDono],
   )
   return rows
 }
 
-export async function criar(
-  idContaPagar: number,
-  arquivo: { originalname: string; mimetype: string; size: number; buffer: Buffer },
-) {
-  await garantirConta(idContaPagar)
+export interface ArquivoRecebido {
+  originalname: string
+  mimetype: string
+  size: number
+  buffer: Buffer
+}
+
+export async function criar(dono: DonoAnexo, idDono: number, arquivo: ArquivoRecebido) {
+  await garantirDono(dono, idDono)
+  if (dono.tipos && !dono.tipos.includes(arquivo.mimetype)) {
+    throw new AppError(`Tipo de arquivo não permitido aqui. Aceitos: ${dono.tipos.join(', ')}.`, 400)
+  }
   if (!conteudoConfere(arquivo.mimetype, arquivo.buffer)) {
     throw new AppError('O conteúdo do arquivo não corresponde ao tipo informado.', 400)
   }
 
   const [[contagem]] = await pool.query<RowDataPacket[]>(
-    'SELECT COUNT(*) AS total FROM anexos WHERE idContaPagar = ?',
-    [idContaPagar],
+    `SELECT COUNT(*) AS total FROM anexos WHERE ${dono.coluna} = ?`,
+    [idDono],
   )
-  if (Number(contagem?.total ?? 0) >= MAX_ANEXOS_POR_CONTA) {
-    throw new AppError(`Limite de ${MAX_ANEXOS_POR_CONTA} anexos por conta atingido.`, 400)
+  if (Number(contagem?.total ?? 0) >= dono.max) {
+    throw new AppError(`Limite de ${dono.max} anexos atingido.`, 400)
   }
 
   const nomeOriginal = arquivo.originalname.slice(0, 255)
   const [r] = await pool.query<ResultSetHeader>(
-    `INSERT INTO anexos (idContaPagar, nomeOriginal, mimeType, tamanho, dados) VALUES (?, ?, ?, ?, ?)`,
-    [idContaPagar, nomeOriginal, arquivo.mimetype, arquivo.size, arquivo.buffer],
+    `INSERT INTO anexos (${dono.coluna}, nomeOriginal, mimeType, tamanho, dados) VALUES (?, ?, ?, ?, ?)`,
+    [idDono, nomeOriginal, arquivo.mimetype, arquivo.size, arquivo.buffer],
   )
-  const [[criado]] = await pool.query<AnexoMeta[]>(
-    `SELECT id, idContaPagar, nomeOriginal, mimeType, tamanho, created_at FROM anexos WHERE id = ?`,
-    [r.insertId],
-  )
+  const [[criado]] = await pool.query<AnexoMeta[]>(`SELECT ${COLUNAS_META} FROM anexos WHERE id = ?`, [r.insertId])
   return criado
 }
 
 export async function buscarDados(id: number): Promise<AnexoDados> {
-  const [[anexo]] = await pool.query<AnexoDados[]>(
-    `SELECT id, idContaPagar, nomeOriginal, mimeType, tamanho, created_at, dados FROM anexos WHERE id = ?`,
-    [id],
-  )
+  const [[anexo]] = await pool.query<AnexoDados[]>(`SELECT ${COLUNAS_META}, dados FROM anexos WHERE id = ?`, [id])
   if (!anexo) throw new AppError('Anexo não encontrado.', 404)
   return anexo
 }
 
-export async function excluir(idContaPagar: number, id: number) {
-  const [r] = await pool.query<ResultSetHeader>('DELETE FROM anexos WHERE id = ? AND idContaPagar = ?', [
-    id,
-    idContaPagar,
-  ])
+export async function excluir(dono: DonoAnexo, idDono: number, id: number) {
+  const [r] = await pool.query<ResultSetHeader>(
+    `DELETE FROM anexos WHERE id = ? AND ${dono.coluna} = ?`,
+    [id, idDono],
+  )
   if (!r.affectedRows) throw new AppError('Anexo não encontrado.', 404)
 }
 

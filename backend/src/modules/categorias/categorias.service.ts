@@ -7,7 +7,8 @@ import type { CategoriaAtualizar, CategoriaCriar, CategoriaListar } from './cate
 const SELECT_CATEGORIA = `
   SELECT c.id, c.nome, c.idPai, c.status, c.created_at, c.updated_at,
          pai.nome AS categoriaPaiNome,
-         (SELECT COUNT(*) FROM categorias ch WHERE ch.idPai = c.id AND ch.status <> 'excluido') AS subcategoriasCount
+         (SELECT COUNT(*) FROM categorias ch WHERE ch.idPai = c.id AND ch.status <> 'excluido') AS subcategoriasCount,
+         (SELECT COUNT(*) FROM produtos pr WHERE pr.idCategoria = c.id AND pr.status <> 'excluido') AS produtosCount
     FROM categorias c
     LEFT JOIN categorias pai ON pai.id = c.idPai`
 
@@ -53,11 +54,18 @@ export async function buscarPorId(id: number) {
   if (!categoria) throw new AppError('Categoria não encontrada.', 404)
 
   const [subcategorias] = await pool.query<RowDataPacket[]>(
-    `SELECT id, nome, status, created_at FROM categorias
-      WHERE idPai = ? AND status <> 'excluido' ORDER BY nome`,
+    `SELECT c.id, c.nome, c.status, c.created_at,
+            (SELECT COUNT(*) FROM produtos pr WHERE pr.idCategoria = c.id AND pr.status <> 'excluido') AS produtosCount
+       FROM categorias c
+      WHERE c.idPai = ? AND c.status <> 'excluido' ORDER BY c.nome`,
     [id],
   )
-  return { ...categoria, subcategorias }
+  const [produtos] = await pool.query<RowDataPacket[]>(
+    `SELECT id, nome, codigo, quantidade, unidadeMedida, precoVenda, status FROM produtos
+      WHERE idCategoria = ? AND status <> 'excluido' ORDER BY nome LIMIT 50`,
+    [id],
+  )
+  return { ...categoria, subcategorias, produtos }
 }
 
 /**
