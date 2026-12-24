@@ -1,4 +1,5 @@
 import type { Knex } from 'knex'
+import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { type RegraRecorrencia, vencimentosDevidos } from '../../src/modules/recorrencias/calendario'
 import { hojeNoFuso } from '../../src/utils/datas'
@@ -40,11 +41,11 @@ export async function seed(knex: Knex): Promise<void> {
   await knex('clientes').del()
   await knex('usuarios').del()
 
-  await knex('usuarios').insert({
-    nome: 'Usuário Demo',
-    email: USUARIO_DEMO.email,
-    senha: await bcrypt.hash(USUARIO_DEMO.senha, 10),
-  })
+  await knex('usuarios').insert([
+    { nome: 'Usuário Demo', email: USUARIO_DEMO.email, senha: await bcrypt.hash(USUARIO_DEMO.senha, 10) },
+    // Senha aleatória: este usuário existe só para popular a listagem
+    { nome: 'Marina Exemplo', email: 'marina@example.com', senha: await bcrypt.hash(crypto.randomUUID(), 10), status: 'inativo' },
+  ])
 
   const categorias = [
     'Aluguel', 'Energia elétrica', 'Água', 'Internet e telefone', 'Combustível',

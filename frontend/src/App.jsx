@@ -11,6 +11,9 @@ const ContasPagar = lazy(() => import('@/pages/financeiro/ContasPagar'))
 const DetalheContaPagar = lazy(() => import('@/pages/financeiro/DetalheContaPagar'))
 const NovaContaPagar = lazy(() => import('@/pages/financeiro/NovaContaPagar'))
 const ContasPagarRecorrencias = lazy(() => import('@/pages/financeiro/ContasPagarRecorrencias'))
+const Usuarios = lazy(() => import('@/pages/usuarios/Usuarios'))
+const NovoUsuario = lazy(() => import('@/pages/usuarios/NovoUsuario'))
+const DetalheUsuario = lazy(() => import('@/pages/usuarios/DetalheUsuario'))
 
 // Cada página vira um chunk separado, carregado na primeira visita.
 function Carregando() {
@@ -52,6 +55,10 @@ export default function App() {
             <Route path="contas-pagar/recorrencias" element={<ContasPagarRecorrencias />} />
             <Route path="contas-pagar/:id" element={<DetalheContaPagar />} />
             <Route path="contas-pagar/:id/editar" element={<NovaContaPagar />} />
+            <Route path="usuarios" element={<Usuarios />} />
+            <Route path="usuarios/novo" element={<NovoUsuario />} />
+            <Route path="usuarios/:id" element={<DetalheUsuario />} />
+            <Route path="usuarios/:id/editar" element={<NovoUsuario />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

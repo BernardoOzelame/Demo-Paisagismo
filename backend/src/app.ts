@@ -10,6 +10,7 @@ import { categoriasRoutes } from './modules/categorias/categorias.routes'
 import { clientesRoutes } from './modules/clientes/clientes.routes'
 import { contasPagarRoutes } from './modules/contasPagar/contasPagar.routes'
 import { recorrenciasRoutes } from './modules/recorrencias/recorrencias.routes'
+import { usuariosRoutes } from './modules/usuarios/usuarios.routes'
 
 export function criarApp() {
   const app = express()
@@ -35,6 +36,7 @@ export function criarApp() {
   api.use('/contas-pagar', autenticar, contasPagarRoutes)
   api.use('/contas-pagar-recorrencias', autenticar, recorrenciasRoutes)
   api.use('/anexos', autenticar, anexosRoutes)
+  api.use('/usuarios', autenticar, usuariosRoutes)
   app.use('/api', api)
 
   app.use((_req, res) => {

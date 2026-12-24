@@ -48,6 +48,11 @@ interface StatusRow extends RowDataPacket {
 const TTL_CACHE_MS = 30_000
 const cacheStatus = new Map<number, { ativo: boolean; expiraEm: number }>()
 
+/** Chamado ao desativar um usuário ou trocar a senha: o efeito é imediato. */
+export function invalidarCacheUsuario(id: number) {
+  cacheStatus.delete(id)
+}
+
 /** Confere se o usuário do token continua ativo (com cache curto). */
 export async function usuarioAtivo(id: number): Promise<boolean> {
   const agora = Date.now()
