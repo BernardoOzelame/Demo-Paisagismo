@@ -47,11 +47,19 @@ export async function seed(knex: Knex): Promise<void> {
     { nome: 'Marina Exemplo', email: 'marina@example.com', senha: await bcrypt.hash(crypto.randomUUID(), 10), status: 'inativo' },
   ])
 
-  const categorias = [
-    'Aluguel', 'Energia elétrica', 'Água', 'Internet e telefone', 'Combustível',
-    'Fornecedores', 'Impostos e taxas', 'Manutenção de equipamentos', 'Serviços terceirizados',
-  ]
-  await knex('categorias').insert(categorias.map(nome => ({ nome })))
+  // Árvore de 2 níveis: raiz -> subcategorias
+  const arvoreCategorias: Record<string, string[]> = {
+    'Despesas fixas': ['Aluguel', 'Energia elétrica', 'Água', 'Internet e telefone', 'Impostos e taxas'],
+    'Despesas operacionais': ['Combustível', 'Fornecedores', 'Manutenção de equipamentos', 'Serviços terceirizados'],
+    Plantas: ['Ornamentais', 'Frutíferas', 'Gramas', 'Suculentas'],
+    Insumos: ['Adubos e fertilizantes', 'Substratos', 'Defensivos'],
+    'Vasos e acessórios': [],
+    Serviços: ['Projeto paisagístico', 'Manutenção de jardins'],
+  }
+  for (const [raiz, filhas] of Object.entries(arvoreCategorias)) {
+    const [idPai] = await knex('categorias').insert({ nome: raiz })
+    if (filhas.length) await knex('categorias').insert(filhas.map(nome => ({ nome, idPai })))
+  }
   const idsCategoria = Object.fromEntries(
     (await knex('categorias').select('id', 'nome')).map((c: { id: number; nome: string }) => [c.nome, c.id]),
   ) as Record<string, number>

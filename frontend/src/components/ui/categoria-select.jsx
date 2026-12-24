@@ -5,13 +5,13 @@ import api from '@/services/api'
 // O Radix Select não aceita item com valor vazio; usamos um marcador para "sem categoria".
 const SEM_CATEGORIA = 'sem-categoria'
 
-/** Seletor de categoria. `value` é o id (number) ou null. */
+/** Seletor de categoria (2 níveis, exibidos como "Pai › Filha"). `value` é o id (number) ou null. */
 export function CategoriaSelect({ value, onChange }) {
   const [categorias, setCategorias] = useState([])
 
   useEffect(() => {
-    api.get('/categorias')
-      .then(({ data }) => setCategorias(Array.isArray(data) ? data : []))
+    api.get('/categorias', { params: { status: 'ativo', limit: 200 } })
+      .then(({ data }) => setCategorias(Array.isArray(data?.dados) ? data.dados : []))
       .catch(() => setCategorias([]))
   }, [])
 
@@ -26,7 +26,9 @@ export function CategoriaSelect({ value, onChange }) {
       <SelectContent>
         <SelectItem value={SEM_CATEGORIA}>Sem categoria</SelectItem>
         {categorias.map(c => (
-          <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>
+          <SelectItem key={c.id} value={String(c.id)}>
+            {c.categoriaPaiNome ? `${c.categoriaPaiNome} › ${c.nome}` : c.nome}
+          </SelectItem>
         ))}
       </SelectContent>
     </Select>
