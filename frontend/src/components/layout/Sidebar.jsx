@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Users, ArrowUpCircle, Repeat, LogOut, Leaf, User, Tags, ArrowDownCircle } from 'lucide-react'
+import { Users, ArrowUpCircle, Repeat, LogOut, Leaf, User, Tags, ArrowDownCircle, Package } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const NAV = [
@@ -7,6 +7,7 @@ const NAV = [
   { to: '/contas-pagar', icon: ArrowUpCircle, label: 'Contas a pagar', end: true },
   { to: '/contas-pagar/recorrencias', icon: Repeat, label: 'Recorrências' },
   { to: '/contas-receber', icon: ArrowDownCircle, label: 'Contas a receber' },
+  { to: '/produtos', icon: Package, label: 'Produtos' },
   { to: '/categorias', icon: Tags, label: 'Categorias' },
   { to: '/usuarios', icon: User, label: 'Usuários' },
 ]

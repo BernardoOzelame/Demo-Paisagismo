@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   ChevronLeft, Pencil, FolderTree, Loader2,
-  ArrowRight,
+  ArrowRight, Package,
   ClipboardList,
   Info,
 } from 'lucide-react'
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToast } from '@/components/ui/toast'
-import { formatDate, formatNumber } from '@/lib/utils'
+import { formatCurrency, formatDate, formatNumber, formatQuantity } from '@/lib/utils'
 import api from '@/services/api'
 
 const STATUS_CFG = {
@@ -111,6 +111,7 @@ export default function DetalheCategoria() {
                     <thead>
                       <tr className="border-b-2 border-border">
                         <th className="text-left py-2 text-xs font-medium text-muted-foreground">Nome</th>
+                        <th className="text-left py-2 text-xs font-medium text-muted-foreground">Produtos</th>
                         <th className="text-left py-2 text-xs font-medium text-muted-foreground">Criada em</th>
                         <th />
                       </tr>
@@ -119,6 +120,7 @@ export default function DetalheCategoria() {
                       {categoria.subcategorias.map(sub => (
                         <tr key={sub.id} className="border-b border-border last:border-0 hover:bg-accent/40 cursor-pointer" onClick={() => navigate(`/categorias/${sub.id}`)}>
                           <td className="py-2.5 font-medium">{sub.nome}</td>
+                          <td className="py-2.5 text-muted-foreground">{formatNumber(sub.produtosCount ?? 0)}</td>
                           <td className="py-2.5 text-muted-foreground">{formatDate(sub.created_at)}</td>
                           <td className="py-2.5 text-right px-2 text-muted-foreground"><ArrowRight className="h-4 w-4 inline" /></td>
                         </tr>
@@ -129,6 +131,53 @@ export default function DetalheCategoria() {
               </Card>
             )}
 
+            {categoria.produtos?.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Package className="h-4 w-4 text-brand-600" />
+                    Produtos vinculados
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b-2 border-border">
+                        <th className="text-left py-2 text-xs font-medium text-muted-foreground">Produto</th>
+                        <th className="text-right py-2 text-xs font-medium text-muted-foreground">Estoque</th>
+                        <th className="text-right py-2 text-xs font-medium text-muted-foreground">Venda</th>
+                        <th className="text-left py-2 pl-8 text-xs font-medium text-muted-foreground">Status</th>
+                        <th className="w-8" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {categoria.produtos.map(produto => (
+                        <tr key={produto.id} className="border-b border-border last:border-0 hover:bg-accent/40 cursor-pointer" onClick={() => navigate(`/produtos/${produto.id}`)}>
+                          <td className="py-2.5">
+                            <p className="font-medium">{produto.nome}</p>
+                            {produto.codigo && <p className="text-xs text-muted-foreground font-mono">{produto.codigo}</p>}
+                          </td>
+                          <td className="py-2.5 text-right text-muted-foreground tabular-nums whitespace-nowrap">
+                            {produto.quantidade != null
+                              ? <>{formatQuantity(produto.quantidade)} <span className="text-xs">{produto.unidadeMedida}</span></>
+                              : '—'}
+                          </td>
+                          <td className="py-2.5 text-right font-medium tabular-nums whitespace-nowrap">
+                            {formatCurrency(produto.precoVenda)}
+                          </td>
+                          <td className="py-2.5 pl-8">
+                            <Badge variant={produto.status === 'ativo' ? 'default' : 'destructive'}>
+                              {produto.status === 'ativo' ? 'Ativo' : 'Inativo'}
+                            </Badge>
+                          </td>
+                          <td className="py-2.5 text-right px-2 text-muted-foreground"><ArrowRight className="h-4 w-4 inline" /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           <div className="space-y-5">
@@ -143,6 +192,10 @@ export default function DetalheCategoria() {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Subcategorias</span>
                   <span className="font-medium">{formatNumber(categoria.subcategoriasCount ?? 0)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Produtos</span>
+                  <span className="font-medium">{formatNumber(categoria.produtosCount ?? 0)}</span>
                 </div>
               </CardContent>
             </Card>

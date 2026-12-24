@@ -314,7 +314,7 @@ function PendingTile({ pendente, onRemover, onZoom }) {
 // (endpoint já existe, mas o upload continua adiado até o clique em Salvar).
 // `anexos` (vindos da API) só existem em modo edição e são exibidos junto aos
 // pendentes; sua exclusão continua imediata, pois já existem no servidor.
-export const AnexosCard = forwardRef(function AnexosCard({ endpoint, readOnly = false, apenasImagens = false, onBuscarImagemWikipedia = null }, ref) {
+export const AnexosCard = forwardRef(function AnexosCard({ endpoint, readOnly = false, apenasImagens = false, onBuscarImagemWikipedia = null, maxAnexos = MAX_ANEXOS }, ref) {
     const toast = useToast()
     const inputRef = useRef(null)
 
@@ -353,7 +353,7 @@ export const AnexosCard = forwardRef(function AnexosCard({ endpoint, readOnly = 
         if (!files?.length) return
         const file = files[0]
 
-        if (totalAtual >= MAX_ANEXOS) {
+        if (totalAtual >= maxAnexos) {
             toast({ title: 'Limite de anexos atingido.', variant: 'destructive' })
             return
         }
@@ -458,7 +458,7 @@ export const AnexosCard = forwardRef(function AnexosCard({ endpoint, readOnly = 
                         {!readOnly && (
                             <div className="flex items-center gap-2 flex-wrap justify-end">
                                 <div className="text-sm text-muted-foreground">
-                                    <b>Limite:</b> {MAX_ANEXOS} anexos
+                                    <b>Limite:</b> {maxAnexos} anexos
                                 </div>
                             </div>
                         )}
@@ -532,7 +532,7 @@ export const AnexosCard = forwardRef(function AnexosCard({ endpoint, readOnly = 
                                     type="button"
                                     className="aspect-square rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center gap-1.5 text-muted-foreground hover:border-brand-400 hover:bg-brand-50/50 hover:text-brand-600 transition-colors"
                                     onClick={() => inputRef.current?.click()}
-                                    disabled={totalAtual >= MAX_ANEXOS}
+                                    disabled={totalAtual >= maxAnexos}
                                 >
                                     <ImagePlus className="h-5 w-5" />
                                     <span className="text-[11px]">Adicionar</span>

@@ -44,7 +44,7 @@ function CategoriaIcon({ categoriaId }) {
 function RowSkeleton() {
   return (
     <tr className="border-b border-border">
-      {[220, 140, 100, 90, 50, 50].map((w, i) => (
+      {[220, 140, 100, 100, 90, 50, 50].map((w, i) => (
         <td key={i} className="px-3 py-3">
           <div className="h-4 rounded bg-muted animate-pulse" style={{ width: w }} />
         </td>
@@ -222,7 +222,8 @@ export default function Categorias() {
           <colgroup>
             <col style={{ width: '28%' }} />
             <col style={{ width: '20%' }} />
-            <col style={{ width: '15%' }} />
+            <col style={{ width: '13%' }} />
+            <col style={{ width: '13%' }} />
             <col style={{ width: '17%' }} />
             <col style={{ width: '9%' }} />
             <col style={{ width: '50px' }} />
@@ -230,7 +231,7 @@ export default function Categorias() {
           </colgroup>
           <thead>
             <tr className="bg-background sticky top-0 z-10" style={{ boxShadow: '0 3px 0 0 hsl(var(--border))' }}>
-              {['Categoria', 'Pai', 'Subcategorias', 'Criada em', 'Status', '', ''].map((h, i) => (
+              {['Categoria', 'Pai', 'Subcategorias', 'Produtos', 'Criada em', 'Status', '', ''].map((h, i) => (
                 <th key={`${h}-${i}`} className="px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis">
                   {h}
                 </th>
@@ -243,7 +244,7 @@ export default function Categorias() {
               : categorias.length === 0
                 ? (
                   <tr>
-                    <td colSpan={7} className="text-center text-muted-foreground" style={{ paddingTop: '4rem' }}>
+                    <td colSpan={8} className="text-center text-muted-foreground" style={{ paddingTop: '4rem' }}>
                       <FolderTree className="h-8 w-8 mx-auto mb-3 opacity-25" />
                       <p className="text-sm">Nenhuma categoria encontrada</p>
                       {(busca || filtroStatus) && (
@@ -276,6 +277,9 @@ export default function Categorias() {
                         </td>
                         <td className="px-3 py-3 text-xs text-muted-foreground whitespace-nowrap">
                           {formatNumber(categoria.subcategoriasCount ?? 0)}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                          {formatNumber(categoria.produtosCount ?? 0)}
                         </td>
                         <td className="px-3 py-3 text-xs text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis">
                           {formatDate(categoria.created_at)}
@@ -340,6 +344,9 @@ export default function Categorias() {
                             </td>
                             <td className="px-3 py-3 text-xs text-muted-foreground whitespace-nowrap">
                               {formatNumber(filha.subcategoriasCount ?? 0)}
+                            </td>
+                            <td className="px-3 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                              {formatNumber(filha.produtosCount ?? 0)}
                             </td>
                             <td className="px-3 py-3 text-xs text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis">
                               {formatDate(filha.created_at)}
