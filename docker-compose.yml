@@ -1,0 +1,39 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root-demo
+      MYSQL_DATABASE: paisagismo_demo
+      MYSQL_USER: paisagismo
+      MYSQL_PASSWORD: paisagismo-demo
+    volumes: [mysql-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot-demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: paisagismo
+      DB_PASSWORD: paisagismo-demo
+      DB_NAME: paisagismo_demo
+      JWT_SECRET: segredo-de-demonstracao-troque-em-producao-32chars
+      ALLOWED_ORIGINS: http://localhost:8080
+      APP_TIMEZONE: America/Sao_Paulo
+      SEED_ON_START: "true"   # recria os dados demo a cada subida
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports: ["3001:3001"]
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["8080:80"]
+
+volumes:
+  mysql-data:
