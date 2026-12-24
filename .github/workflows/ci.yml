@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Back-end (lint, testes, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root-ci
+          MYSQL_DATABASE: paisagismo_test
+          MYSQL_USER: paisagismo
+          MYSQL_PASSWORD: senha-ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot-ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    # Valores exclusivos do CI (banco descartável), não são segredos.
+    env:
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: paisagismo
+      DB_PASSWORD: senha-ci
+      DB_NAME: paisagismo_test
+      JWT_SECRET: segredo-apenas-para-o-ci-com-mais-de-32-caracteres
+      CRON_ENABLED: 'false'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+
+      - name: Migrations (sobe, desce e sobe de novo para validar o down)
+        run: |
+          npm run db:migrate
+          npm run db:rollback
+          npm run db:migrate
+
+      - name: Seed
+        run: npm run db:seed
+
+      - name: Testes (unitários + integração com MySQL)
+        run: npm test
+        env:
+          TEST_DB: '1'
+
+      - run: npm run build
+
+  frontend:
+    name: Front-end (lint, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          VITE_API_URL: /api
