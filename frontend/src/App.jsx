@@ -11,6 +11,9 @@ const ContasPagar = lazy(() => import('@/pages/financeiro/ContasPagar'))
 const DetalheContaPagar = lazy(() => import('@/pages/financeiro/DetalheContaPagar'))
 const NovaContaPagar = lazy(() => import('@/pages/financeiro/NovaContaPagar'))
 const ContasPagarRecorrencias = lazy(() => import('@/pages/financeiro/ContasPagarRecorrencias'))
+const ContasReceber = lazy(() => import('@/pages/financeiro/ContasReceber'))
+const NovaContaReceber = lazy(() => import('@/pages/financeiro/NovaContaReceber'))
+const DetalheContaReceber = lazy(() => import('@/pages/financeiro/DetalheContaReceber'))
 const Categorias = lazy(() => import('@/pages/categorias/Categorias'))
 const NovaCategoria = lazy(() => import('@/pages/categorias/NovaCategoria'))
 const DetalheCategoria = lazy(() => import('@/pages/categorias/DetalheCategoria'))
@@ -58,6 +61,10 @@ export default function App() {
             <Route path="contas-pagar/recorrencias" element={<ContasPagarRecorrencias />} />
             <Route path="contas-pagar/:id" element={<DetalheContaPagar />} />
             <Route path="contas-pagar/:id/editar" element={<NovaContaPagar />} />
+            <Route path="contas-receber" element={<ContasReceber />} />
+            <Route path="contas-receber/novo" element={<NovaContaReceber />} />
+            <Route path="contas-receber/:id" element={<DetalheContaReceber />} />
+            <Route path="contas-receber/:id/editar" element={<NovaContaReceber />} />
             <Route path="categorias" element={<Categorias />} />
             <Route path="categorias/novo" element={<NovaCategoria />} />
             <Route path="categorias/:id" element={<DetalheCategoria />} />

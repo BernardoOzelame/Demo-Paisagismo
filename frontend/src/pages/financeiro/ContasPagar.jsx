@@ -219,7 +219,7 @@ export default function ContasPagar() {
                         {loading
                             ? Array(6).fill(0).map((_, i) => (
                                 <tr key={i} className="border-b border-border">
-                                    {Array(5).fill(0).map((_, j) => (
+                                    {Array(6).fill(0).map((_, j) => (
                                         <td key={j} className="px-3 py-3">
                                             <div className="h-4 rounded bg-muted animate-pulse" />
                                         </td>
@@ -229,7 +229,7 @@ export default function ContasPagar() {
                             : contas.length === 0
                                 ? (
                                     <tr>
-                                        <td colSpan={5} className="text-center text-muted-foreground" style={{ paddingTop: '4rem' }}>
+                                        <td colSpan={6} className="text-center text-muted-foreground" style={{ paddingTop: '4rem' }}>
                                             <ArrowUpCircle className="h-8 w-8 mx-auto mb-3 opacity-25" />
                                             <p className="text-sm">Nenhuma conta encontrada</p>
                                             {(busca || filtroStatus || dataInicio || dataFim) && (

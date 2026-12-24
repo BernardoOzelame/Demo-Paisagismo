@@ -33,9 +33,12 @@ function primeiroDiaDoMes(mesesAtras: number): string {
 
 export async function seed(knex: Knex): Promise<void> {
   // Ordem inversa das FKs
+  await knex('contasReceberRecebimentos').del()
+  await knex('contasReceber').del()
   await knex('anexos').del()
   await knex('contasPagar').del()
   await knex('contasPagarRecorrencias').del()
+  await knex('categorias').whereNotNull('idPai').del() // filhas antes das raízes (FK idPai)
   await knex('categorias').del()
   await knex('enderecos').del()
   await knex('clientes').del()
@@ -72,8 +75,10 @@ export async function seed(knex: Knex): Promise<void> {
     { tipo: 'fisica', nome: 'Carla Teste Oliveira', cpfcnpj: null, telefone: null, whatsapp: '(51) 90000-0005', email: null, observacao: null },
     { tipo: 'fisica', nome: 'Diego Amostra Lima', cpfcnpj: null, telefone: '(61) 0000-0006', whatsapp: null, email: 'diego.amostra@example.com', observacao: 'Cliente inativo desde a mudança.' },
   ]
+  const idsCliente: number[] = []
   for (const [i, cliente] of clientes.entries()) {
     const [idCliente] = await knex('clientes').insert({ ...cliente, status: i === 5 ? 'inativo' : 'ativo' })
+    idsCliente.push(idCliente as number)
     await knex('enderecos').insert({
       idCliente,
       cep: '00000-000',
@@ -138,4 +143,50 @@ export async function seed(knex: Knex): Promise<void> {
       )
     }
   }
+
+  // Contas a receber: cobrem todos os status, inclusive recebimento parcial
+  const [idUsuarioDemo] = (await knex('usuarios').where({ email: USUARIO_DEMO.email }).pluck('id')) as number[]
+  const servico = idsCategoria['Manutenção de jardins']
+  const projeto = idsCategoria['Projeto paisagístico']
+  const receber = async (
+    conta: Record<string, unknown>,
+    recebimentos: { valor: number; dias: number; forma: string; observacao?: string }[] = [],
+  ) => {
+    const valorRecebido = recebimentos.reduce((s, r) => s + Math.round(r.valor * 100), 0) / 100
+    const quitada = Math.round(valorRecebido * 100) === Math.round(Number(conta.valor) * 100)
+    const [id] = await knex('contasReceber').insert({
+      ...conta,
+      valorRecebido,
+      status: conta.status ?? (quitada ? 'recebido' : valorRecebido > 0 ? 'parcial' : 'pendente'),
+      dataRecebimento: quitada ? dataRelativa(Math.max(...recebimentos.map(r => r.dias))) : null,
+    })
+    for (const r of recebimentos) {
+      await knex('contasReceberRecebimentos').insert({
+        idContaReceber: id, valor: r.valor, dataRecebimento: dataRelativa(r.dias),
+        forma: r.forma, observacao: r.observacao ?? null, idUsuario: idUsuarioDemo,
+      })
+    }
+  }
+  await receber(
+    { descricao: 'Manutenção mensal das áreas verdes', valor: 1800, dataVencimento: dataRelativa(-20), idCliente: idsCliente[2], idCategoria: servico },
+    [{ valor: 1800, dias: -19, forma: 'boleto' }],
+  )
+  await receber(
+    { descricao: 'Projeto do jardim vertical — entrada', valor: 3500, dataVencimento: dataRelativa(-15), idCliente: idsCliente[3], idCategoria: projeto },
+    [{ valor: 2000, dias: -15, forma: 'pix', observacao: 'Primeira transferência' }, { valor: 1500, dias: -8, forma: 'pix', observacao: 'Restante' }],
+  )
+  await receber(
+    { descricao: 'Plantio de canteiros — parcela única', valor: 2400, dataVencimento: dataRelativa(10), idCliente: idsCliente[0], idCategoria: servico, observacao: 'Cliente pagou parte adiantado.' },
+    [{ valor: 800, dias: -3, forma: 'dinheiro' }],
+  )
+  await receber(
+    { descricao: 'Poda de árvores e limpeza', valor: 650, dataVencimento: dataRelativa(-6), idCliente: idsCliente[1], idCategoria: servico },
+    [{ valor: 300, dias: -6, forma: 'pix' }],
+  )
+  await receber({ descricao: 'Instalação de irrigação automática', valor: 4200, dataVencimento: dataRelativa(-4), idCliente: idsCliente[4], idCategoria: projeto })
+  await receber({ descricao: 'Manutenção mensal das áreas verdes', valor: 1800, dataVencimento: dataRelativa(10), idCliente: idsCliente[2], idCategoria: servico })
+  await receber({ descricao: 'Projeto do jardim vertical — saldo final', valor: 3500, dataVencimento: dataRelativa(25), idCliente: idsCliente[3], idCategoria: projeto })
+  await receber({ descricao: 'Venda avulsa de mudas no balcão', valor: 145.5, dataVencimento: dataRelativa(2), idCategoria: idsCategoria['Ornamentais'] })
+  await receber({ descricao: 'Orçamento recusado pelo cliente', valor: 900, dataVencimento: dataRelativa(-1), idCliente: idsCliente[5], idCategoria: servico, status: 'cancelado' })
+
 }
