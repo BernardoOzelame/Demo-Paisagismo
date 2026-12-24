@@ -280,6 +280,12 @@ export default function DetalheContaReceber() {
                   <p className="text-muted-foreground text-xs">Categoria</p>
                   <p className="font-medium">{conta.categoriaNome ?? '—'}</p>
                 </div>
+                <div>
+                  <p className="text-muted-foreground text-xs">Projeto</p>
+                  {conta.idProjeto
+                    ? <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => navigate(`/projetos/${conta.idProjeto}`)}>{conta.projetoNome ?? `Projeto #${conta.idProjeto}`}</button>
+                    : <p className="font-medium">—</p>}
+                </div>
               </div>
               {conta.observacao && (
                 <div className="pt-2 border-t border-border">

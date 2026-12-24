@@ -11,6 +11,7 @@ import { clientesRoutes } from './modules/clientes/clientes.routes'
 import { contasPagarRoutes } from './modules/contasPagar/contasPagar.routes'
 import { contasReceberRoutes } from './modules/contasReceber/contasReceber.routes'
 import { produtosRoutes } from './modules/produtos/produtos.routes'
+import { projetosRoutes } from './modules/projetos/projetos.routes'
 import { recorrenciasRoutes } from './modules/recorrencias/recorrencias.routes'
 import { usuariosRoutes } from './modules/usuarios/usuarios.routes'
 
@@ -40,6 +41,7 @@ export function criarApp() {
   api.use('/anexos', autenticar, anexosRoutes)
   api.use('/contas-receber', autenticar, contasReceberRoutes)
   api.use('/produtos', autenticar, produtosRoutes)
+  api.use('/projetos', autenticar, projetosRoutes)
   api.use('/usuarios', autenticar, usuariosRoutes)
   app.use('/api', api)
 

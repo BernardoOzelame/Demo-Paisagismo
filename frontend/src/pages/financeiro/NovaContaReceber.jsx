@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,16 +9,28 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { NumberInput } from '@/components/ui/number-input'
 import { DatePicker } from '@/components/ui/date-picker'
 import { CategoriaSelect } from '@/components/ui/categoria-select'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import ClienteSearch from '@/components/ui/cliente-search'
 import { useToast } from '@/components/ui/toast'
 import { formatCurrency } from '@/lib/utils'
 import api from '@/services/api'
+
+// O Select (Radix) não aceita valor vazio; este marca "sem projeto"
+const SEM_PROJETO = 'nenhum'
+
+function mesclarProjetos(base, extras) {
+  const ids = new Set(base.map(p => p.id))
+  return [...base, ...extras.filter(p => p?.id && !ids.has(p.id))]
+}
 
 export default function NovaContaReceber() {
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
   const isEdit = Boolean(id)
+  const [searchParams] = useSearchParams()
+  // Vindo do detalhe de um projeto (?idProjeto=), a conta já nasce vinculada a ele
+  const idProjetoInicial = isEdit ? null : (Number(searchParams.get('idProjeto')) || null)
 
   const [loading, setLoading] = useState(isEdit)
   const [salvando, setSalvando] = useState(false)
@@ -30,6 +42,8 @@ export default function NovaContaReceber() {
   const [observacao, setObservacao] = useState('')
   const [idCategoria, setIdCategoria] = useState(null)
   const [cliente, setCliente] = useState(null)
+  const [idProjeto, setIdProjeto] = useState(idProjetoInicial)
+  const [projetos, setProjetos] = useState([])
   // Com recebimentos registrados o backend trava o valor; a tela avisa antes
   const [valorRecebido, setValorRecebido] = useState(0)
 
@@ -43,12 +57,34 @@ export default function NovaContaReceber() {
         setObservacao(data.observacao ?? '')
         setIdCategoria(data.idCategoria ?? null)
         setCliente(data.idCliente ? { id: data.idCliente, nome: data.clienteNome } : null)
+        setIdProjeto(data.idProjeto ?? null)
+        // Garante que o projeto vinculado apareça no select mesmo fora da primeira página
+        if (data.idProjeto) setProjetos(prev => mesclarProjetos(prev, [{ id: data.idProjeto, nome: data.projetoNome }]))
         setValorRecebido(data.valorRecebido ?? 0)
       })
       .catch(() => { toast({ title: 'Conta não encontrada.', variant: 'destructive' }); navigate('/contas-receber') })
       .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  useEffect(() => {
+    api.get('/projetos', { params: { limit: 200 } })
+      .then(({ data }) => setProjetos(prev => mesclarProjetos(data.dados ?? [], prev)))
+      .catch(() => { })
+  }, [])
+
+  useEffect(() => {
+    if (!idProjetoInicial) return
+    // Sugere o cliente quando o projeto tem um único cliente vinculado
+    api.get(`/projetos/${idProjetoInicial}`)
+      .then(({ data }) => {
+        setProjetos(prev => mesclarProjetos(prev, [{ id: data.id, nome: data.nome }]))
+        if (data.clientes?.length === 1) {
+          setCliente(atual => atual ?? { id: data.clientes[0].id, nome: data.clientes[0].nome })
+        }
+      })
+      .catch(() => setIdProjeto(null))
+  }, [idProjetoInicial])
 
   function validar() {
     const e = {}
@@ -70,6 +106,7 @@ export default function NovaContaReceber() {
         observacao: observacao || null,
         idCategoria,
         idCliente: cliente?.id ?? null,
+        idProjeto: idProjeto ?? null,
       }
       if (isEdit) {
         await api.put(`/contas-receber/${id}`, payload)
@@ -95,7 +132,7 @@ export default function NovaContaReceber() {
     )
   }
 
-  const voltar = () => navigate(isEdit ? `/contas-receber/${id}` : '/contas-receber')
+  const voltar = () => navigate(isEdit ? `/contas-receber/${id}` : idProjetoInicial ? `/projetos/${idProjetoInicial}` : '/contas-receber')
 
   return (
     <div className="min-h-screen bg-background">
@@ -131,9 +168,27 @@ export default function NovaContaReceber() {
               {errors.descricao && <p className="text-xs text-destructive">{errors.descricao}</p>}
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Cliente</Label>
-              <ClienteSearch value={cliente} onChange={setCliente} />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label>Cliente</Label>
+                <ClienteSearch value={cliente} onChange={setCliente} />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Projeto</Label>
+                <Select
+                  value={idProjeto ? String(idProjeto) : SEM_PROJETO}
+                  onValueChange={v => setIdProjeto(v === SEM_PROJETO ? null : Number(v))}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    <SelectItem value={SEM_PROJETO}>Nenhum</SelectItem>
+                    {projetos.map(p => (
+                      <SelectItem key={p.id} value={String(p.id)}>{p.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">

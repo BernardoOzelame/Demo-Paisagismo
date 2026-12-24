@@ -14,7 +14,7 @@ import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import api from '@/services/api'
 
-const MAX_ANEXOS = 5
+const MAX_ANEXOS_PADRAO = 5
 
 // Espelha as regras do middleware de upload do backend (middlewares/upload.js)
 // para validar localmente os anexos pendentes antes de existir um registro salvo.
@@ -314,7 +314,9 @@ function PendingTile({ pendente, onRemover, onZoom }) {
 // (endpoint já existe, mas o upload continua adiado até o clique em Salvar).
 // `anexos` (vindos da API) só existem em modo edição e são exibidos junto aos
 // pendentes; sua exclusão continua imediata, pois já existem no servidor.
-export const AnexosCard = forwardRef(function AnexosCard({ endpoint, readOnly = false, apenasImagens = false, onBuscarImagemWikipedia = null, maxAnexos = MAX_ANEXOS }, ref) {
+// `maxAnexos` ajusta o limite exibido e validado; deve espelhar o `max` do dono
+// no backend (DONOS em anexos.service).
+export const AnexosCard = forwardRef(function AnexosCard({ endpoint, readOnly = false, apenasImagens = false, maxAnexos = MAX_ANEXOS_PADRAO, onBuscarImagemWikipedia = null }, ref) {
     const toast = useToast()
     const inputRef = useRef(null)
 

@@ -5,6 +5,7 @@ import { AppError } from '../../utils/AppError'
 import { hojeNoFuso } from '../../utils/datas'
 import { normalizarPaginacao } from '../../utils/paginacao'
 import { registrarUsoDeCategoria } from '../categorias/categorias.service'
+import { garantirProjetoValido } from '../projetos/projetos.service'
 import type {
   ContaReceberAtualizar,
   ContaReceberCriar,
@@ -29,10 +30,12 @@ const SELECT_CONTA = `
          cr.status AS statusGravado,
          cr.idCliente, cli.nome AS clienteNome,
          cr.idCategoria, cat.nome AS categoriaNome,
+         cr.idProjeto, prj.nome AS projetoNome,
          cr.observacao, cr.created_at, cr.updated_at
     FROM contasReceber cr
     LEFT JOIN clientes cli ON cli.id = cr.idCliente
-    LEFT JOIN categorias cat ON cat.id = cr.idCategoria`
+    LEFT JOIN categorias cat ON cat.id = cr.idCategoria
+    LEFT JOIN projetos prj ON prj.id = cr.idProjeto`
 
 export interface ContaReceber extends RowDataPacket {
   id: number
@@ -68,6 +71,7 @@ export async function listar(filtros: ContaReceberListar) {
 
   if (filtros.idCliente) { where.push('cr.idCliente = ?'); params.push(filtros.idCliente) }
   if (filtros.idCategoria) { where.push('cr.idCategoria = ?'); params.push(filtros.idCategoria) }
+  if (filtros.idProjeto) { where.push('cr.idProjeto = ?'); params.push(filtros.idProjeto) }
   if (filtros.dataInicio) { where.push('cr.dataVencimento >= ?'); params.push(filtros.dataInicio) }
   if (filtros.dataFim) { where.push('cr.dataVencimento <= ?'); params.push(filtros.dataFim) }
 
@@ -126,6 +130,7 @@ async function garantirClienteValido(idCliente: number | null | undefined) {
 
 export async function criar(dados: ContaReceberCriar) {
   await garantirClienteValido(dados.idCliente)
+  await garantirProjetoValido(dados.idProjeto)
   const [r] = await pool.query<ResultSetHeader>('INSERT INTO contasReceber SET ?', [dados])
   return buscarPorId(r.insertId)
 }
@@ -135,6 +140,7 @@ export async function atualizar(id: number, dados: ContaReceberAtualizar) {
   if (atual.statusGravado === 'recebido') throw new AppError('Esta conta já foi recebida e não pode ser alterada.')
   if (atual.statusGravado === 'cancelado') throw new AppError('Esta conta está cancelada e não pode ser alterada.')
   await garantirClienteValido(dados.idCliente)
+  await garantirProjetoValido(dados.idProjeto)
 
   if (Object.keys(dados).length) {
     // Com recebimentos registrados o valor fica travado: mudar o total muda o
