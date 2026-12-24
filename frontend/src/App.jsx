@@ -27,6 +27,14 @@ const Usuarios = lazy(() => import('@/pages/usuarios/Usuarios'))
 const NovoUsuario = lazy(() => import('@/pages/usuarios/NovoUsuario'))
 const DetalheUsuario = lazy(() => import('@/pages/usuarios/DetalheUsuario'))
 const Notificacoes = lazy(() => import('@/pages/notificacoes/Notificacoes'))
+const Orcamentos = lazy(() => import('@/pages/orcamentos/Orcamentos'))
+const NovoOrcamento = lazy(() => import('@/pages/orcamentos/NovoOrcamento'))
+const DetalheOrcamento = lazy(() => import('@/pages/orcamentos/DetalheOrcamento'))
+const ImprimirOrcamento = lazy(() => import('@/pages/orcamentos/ImprimirOrcamento'))
+const Pedidos = lazy(() => import('@/pages/pedidos/Pedidos'))
+const NovoPedido = lazy(() => import('@/pages/pedidos/NovoPedido'))
+const DetalhePedido = lazy(() => import('@/pages/pedidos/DetalhePedido'))
+const ImprimirPedido = lazy(() => import('@/pages/pedidos/ImprimirPedido'))
 
 // Cada página vira um chunk separado, carregado na primeira visita.
 function Carregando() {
@@ -67,6 +75,13 @@ export default function App() {
             <Route path="projetos/novo" element={<NovoProjeto />} />
             <Route path="projetos/:id" element={<DetalheProjeto />} />
             <Route path="projetos/:id/editar" element={<NovoProjeto />} />
+            <Route path="orcamentos" element={<Orcamentos />} />
+            <Route path="orcamentos/novo" element={<NovoOrcamento />} />
+            <Route path="orcamentos/:id" element={<DetalheOrcamento />} />
+            <Route path="orcamentos/:id/editar" element={<NovoOrcamento />} />
+            <Route path="pedidos" element={<Pedidos />} />
+            <Route path="pedidos/novo" element={<NovoPedido />} />
+            <Route path="pedidos/:id" element={<DetalhePedido />} />
             <Route path="contas-pagar" element={<ContasPagar />} />
             <Route path="contas-pagar/novo" element={<NovaContaPagar />} />
             <Route path="contas-pagar/recorrencias" element={<ContasPagarRecorrencias />} />
@@ -90,6 +105,10 @@ export default function App() {
             <Route path="usuarios/:id/editar" element={<NovoUsuario />} />
             <Route path="notificacoes" element={<Notificacoes />} />
           </Route>
+
+          {/* Impressões ficam fora do AppLayout (sem sidebar), mas exigem login */}
+          <Route path="/orcamentos/:id/imprimir" element={<RotaProtegida><ImprimirOrcamento /></RotaProtegida>} />
+          <Route path="/pedidos/:id/imprimir" element={<RotaProtegida><ImprimirPedido /></RotaProtegida>} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

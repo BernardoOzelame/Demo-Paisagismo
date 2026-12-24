@@ -6,12 +6,14 @@ import {
     FileText,
     FolderKanban,
     Plus,
+    ShoppingCart,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToast } from '@/components/ui/toast'
-import { formatDate, formatTelefone } from '@/lib/utils'
+import { formatCurrency, formatDate, formatTelefone } from '@/lib/utils'
+import { statusPedidoConfig } from '@/lib/pedidoStatus'
 import api from '@/services/api'
 import { statusProjeto } from '@/pages/projetos/statusProjeto'
 
@@ -239,8 +241,58 @@ export default function DetalheCliente() {
 
                         </CardContent>
                     </Card>
+
+                    <PedidosCliente idCliente={cliente.id} />
                 </div>
             </div>
         </div>
+    )
+}
+
+// Últimos pedidos do cliente (card compacto da sidebar)
+function PedidosCliente({ idCliente }) {
+    const navigate = useNavigate()
+    const [pedidos, setPedidos] = useState(null)
+    const [total, setTotal] = useState(0)
+
+    useEffect(() => {
+        api.get('/pedidos', { params: { idCliente, limit: 5 } })
+            .then(({ data }) => { setPedidos(data.dados ?? []); setTotal(data.total ?? 0) })
+            .catch(() => setPedidos([]))
+    }, [idCliente])
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <ShoppingCart className="h-4 w-4 text-brand-600" />
+                    Pedidos
+                    {total > 0 && <span className="text-xs font-normal text-muted-foreground">({total})</span>}
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1">
+                {pedidos === null
+                    ? <div className="h-4 rounded bg-muted animate-pulse" />
+                    : pedidos.length === 0
+                        ? <p className="text-sm text-muted-foreground italic">Nenhum pedido</p>
+                        : pedidos.map(p => {
+                            const cfg = statusPedidoConfig(p.status)
+                            return (
+                                <button
+                                    key={p.id}
+                                    type="button"
+                                    onClick={() => navigate(`/pedidos/${p.id}`)}
+                                    className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 -mx-2 text-left hover:bg-accent transition-colors"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-medium">Pedido #{p.id}</p>
+                                        <p className="text-xs text-muted-foreground">{formatDate(p.data)} · {formatCurrency(p.total)}</p>
+                                    </div>
+                                    <Badge variant={cfg.variant} className="shrink-0">{cfg.label}</Badge>
+                                </button>
+                            )
+                        })}
+            </CardContent>
+        </Card>
     )
 }

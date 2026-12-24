@@ -1,11 +1,13 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Users, FolderKanban, ArrowUpCircle, Repeat, LogOut, Leaf, User, Tags, ArrowDownCircle, Package, Bell } from 'lucide-react'
+import { Users, FolderKanban, ArrowUpCircle, Repeat, LogOut, Leaf, User, Tags, ArrowDownCircle, Package, Bell, FileText, ShoppingCart } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SinoNotificacoes from './SinoNotificacoes'
 
 const NAV = [
   { to: '/clientes', icon: Users, label: 'Clientes' },
   { to: '/projetos', icon: FolderKanban, label: 'Projetos' },
+  { to: '/orcamentos', icon: FileText, label: 'Orçamentos' },
+  { to: '/pedidos', icon: ShoppingCart, label: 'Pedidos' },
   { to: '/contas-pagar', icon: ArrowUpCircle, label: 'Contas a pagar', end: true },
   { to: '/contas-pagar/recorrencias', icon: Repeat, label: 'Recorrências' },
   { to: '/contas-receber', icon: ArrowDownCircle, label: 'Contas a receber' },
