@@ -26,6 +26,7 @@ const DetalheCategoria = lazy(() => import('@/pages/categorias/DetalheCategoria'
 const Usuarios = lazy(() => import('@/pages/usuarios/Usuarios'))
 const NovoUsuario = lazy(() => import('@/pages/usuarios/NovoUsuario'))
 const DetalheUsuario = lazy(() => import('@/pages/usuarios/DetalheUsuario'))
+const Notificacoes = lazy(() => import('@/pages/notificacoes/Notificacoes'))
 
 // Cada página vira um chunk separado, carregado na primeira visita.
 function Carregando() {
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="usuarios/novo" element={<NovoUsuario />} />
             <Route path="usuarios/:id" element={<DetalheUsuario />} />
             <Route path="usuarios/:id/editar" element={<NovoUsuario />} />
+            <Route path="notificacoes" element={<Notificacoes />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

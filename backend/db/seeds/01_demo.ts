@@ -32,6 +32,10 @@ function primeiroDiaDoMes(mesesAtras: number): string {
 }
 
 export async function seed(knex: Knex): Promise<void> {
+  // Notificações não têm FK para as tabelas de negócio; o scanner recria as
+  // que valem quando a API sobe.
+  await knex('notificacoesLeituras').del()
+  await knex('notificacoes').del()
   // Ordem inversa das FKs
   await knex('clientesProjetos').del()
   await knex('contasReceberRecebimentos').del()
