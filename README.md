@@ -69,7 +69,7 @@ Acesse **http://localhost:8080** e entre com:
 |---|---|
 | `demo@paisagismo.dev` | `demo1234` |
 
-Na primeira subida, o container da API aplica as migrations e popula o banco com dados fictícios. As contas das recorrências são geradas pelo próprio motor de recorrência nessa mesma subida.
+A cada subida, o container da API aplica as migrations pendentes e, como o compose define `SEED_ON_START=true`, recria os dados fictícios de demonstração. As contas das recorrências são geradas logo em seguida pelo próprio motor. Para manter os dados entre reinícios, remova `SEED_ON_START` do `docker-compose.yml`.
 
 ### Sem Docker
 
