@@ -25,6 +25,7 @@ services:
       ALLOWED_ORIGINS: http://localhost:8080
       APP_TIMEZONE: America/Sao_Paulo
       SEED_ON_START: "true"   # recria os dados demo a cada subida
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
     depends_on:
       mysql:
         condition: service_healthy
