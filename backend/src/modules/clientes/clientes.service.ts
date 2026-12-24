@@ -63,7 +63,15 @@ export async function buscarPorId(id: number) {
     `SELECT * FROM enderecos WHERE idCliente = ? AND status = 'ativo' ORDER BY principal DESC, id ASC`,
     [id],
   )
-  return { ...cliente, enderecos }
+  const [projetos] = await pool.query<RowDataPacket[]>(
+    `SELECT p.id, p.nome, p.status
+       FROM clientesProjetos cp
+       JOIN projetos p ON p.id = cp.idProjeto
+      WHERE cp.idCliente = ? AND p.status <> 'excluido'
+      ORDER BY p.created_at DESC, p.id DESC`,
+    [id],
+  )
+  return { ...cliente, enderecos, projetos }
 }
 
 async function inserirEnderecos(conn: PoolConnection, idCliente: number, enderecos: Endereco[]) {

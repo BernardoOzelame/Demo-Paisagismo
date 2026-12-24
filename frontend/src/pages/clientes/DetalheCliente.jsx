@@ -4,6 +4,8 @@ import {
     ChevronLeft, Pencil, Phone, Mail, MapPin, Loader2,
     User,
     FileText,
+    FolderKanban,
+    Plus,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -11,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToast } from '@/components/ui/toast'
 import { formatDate, formatTelefone } from '@/lib/utils'
 import api from '@/services/api'
+import { statusProjeto } from '@/pages/projetos/statusProjeto'
 
 const AVATAR_COLORS = [
     { bg: 'bg-brand-100', text: 'text-brand-700' },
@@ -136,6 +139,42 @@ export default function DetalheCliente() {
                             {!cliente.telefone && !cliente.email && !cliente.whatsapp && (
                                 <p className="text-sm text-muted-foreground italic">Nenhum contato cadastrado</p>
                             )}
+                        </CardContent>
+                    </Card>
+
+                    {/* Projetos */}
+                    <Card>
+                        <CardHeader>
+                            <div className="flex items-center justify-between">
+                                <CardTitle className="flex items-center gap-2">
+                                    <FolderKanban className="h-4 w-4 text-brand-600" />
+                                    Projetos
+                                </CardTitle>
+                                <Button size="sm" variant="outline" onClick={() => navigate(`/projetos/novo?idCliente=${cliente.id}`)}>
+                                    <Plus className="h-3.5 w-3.5 mr-1" />
+                                    Novo projeto
+                                </Button>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            {!cliente.projetos?.length
+                                ? <p className="text-sm text-muted-foreground italic">Nenhum projeto vinculado</p>
+                                : (
+                                    <div className="divide-y divide-border">
+                                        {cliente.projetos.map(p => {
+                                            const cfg = statusProjeto(p.status)
+                                            return (
+                                                <div key={p.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                                                    <button type="button" className="text-sm font-medium text-brand-700 hover:underline truncate text-left"
+                                                        onClick={() => navigate(`/projetos/${p.id}`)}>
+                                                        {p.nome}
+                                                    </button>
+                                                    <Badge variant={cfg.variant} className="shrink-0">{cfg.label}</Badge>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                )}
                         </CardContent>
                     </Card>
 

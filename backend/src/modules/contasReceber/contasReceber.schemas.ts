@@ -15,6 +15,7 @@ const campos = {
   dataVencimento: dataIso('Data de vencimento'),
   idCliente: idOpcional,
   idCategoria: idOpcional,
+  idProjeto: idOpcional,
   observacao: textoOpcional(5000),
 }
 
@@ -38,6 +39,7 @@ export const contaReceberListarSchema = z.object({
   busca: z.string().optional(),
   idCliente: idOpcional,
   idCategoria: idOpcional,
+  idProjeto: idOpcional,
   dataInicio: dataIsoOpcional('Data inicial'),
   dataFim: dataIsoOpcional('Data final'),
   page: z.unknown().optional(),

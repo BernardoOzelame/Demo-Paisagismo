@@ -27,6 +27,7 @@ export function criarRotasDeAnexos(dono: AnexoService.DonoAnexo) {
 
 export const anexosDaContaRoutes = criarRotasDeAnexos(AnexoService.DONOS.contaPagar)
 export const anexosDoProdutoRoutes = criarRotasDeAnexos(AnexoService.DONOS.produto)
+export const anexosDoProjetoRoutes = criarRotasDeAnexos(AnexoService.DONOS.projeto)
 
 // Só imagens e PDF abrem no navegador; o resto é sempre baixado.
 const EXIBIVEIS_INLINE = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'])

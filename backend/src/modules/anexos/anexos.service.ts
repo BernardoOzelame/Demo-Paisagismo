@@ -8,7 +8,7 @@ import { AppError } from '../../utils/AppError'
  * sem integridade: dava para anexar a uma conta que não existia.
  */
 export interface DonoAnexo {
-  coluna: 'idContaPagar' | 'idProduto'
+  coluna: 'idContaPagar' | 'idProduto' | 'idProjeto'
   tabela: string
   rotulo: string
   /** Condição extra para o dono contar como existente (ex.: não excluído). */
@@ -24,17 +24,20 @@ export const DONOS = {
     coluna: 'idProduto', tabela: 'produtos', rotulo: 'Produto', filtro: `status <> 'excluido'`, max: 10,
     tipos: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
   },
+  // Projeto aceita qualquer tipo permitido pelo middleware de upload
+  projeto: { coluna: 'idProjeto', tabela: 'projetos', rotulo: 'Projeto', filtro: `status <> 'excluido'`, max: 10 },
 } satisfies Record<string, DonoAnexo>
 
 /** Mantido para quem já usava a constante. */
 export const MAX_ANEXOS_POR_CONTA = DONOS.contaPagar.max
 
-const COLUNAS_META = 'id, idContaPagar, idProduto, nomeOriginal, mimeType, tamanho, created_at'
+const COLUNAS_META = 'id, idContaPagar, idProduto, idProjeto, nomeOriginal, mimeType, tamanho, created_at'
 
 interface AnexoMeta extends RowDataPacket {
   id: number
   idContaPagar: number | null
   idProduto: number | null
+  idProjeto: number | null
   nomeOriginal: string
   mimeType: string
   tamanho: number

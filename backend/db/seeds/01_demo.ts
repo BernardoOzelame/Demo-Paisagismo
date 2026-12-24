@@ -33,9 +33,11 @@ function primeiroDiaDoMes(mesesAtras: number): string {
 
 export async function seed(knex: Knex): Promise<void> {
   // Ordem inversa das FKs
+  await knex('clientesProjetos').del()
   await knex('contasReceberRecebimentos').del()
-  await knex('contasReceber').del()
-  await knex('anexos').del()
+  await knex('contasReceber').del() // referencia projetos (idProjeto)
+  await knex('anexos').del() // referencia projetos (idProjeto)
+  await knex('projetos').del()
   await knex('movimentacoesEstoque').del()
   await knex('produtos').whereNotNull('idProdutoMaster').del()
   await knex('produtos').del()
@@ -248,4 +250,55 @@ export async function seed(knex: Knex): Promise<void> {
   await receber({ descricao: 'Venda avulsa de mudas no balcão', valor: 145.5, dataVencimento: dataRelativa(2), idCategoria: idsCategoria['Ornamentais'] })
   await receber({ descricao: 'Orçamento recusado pelo cliente', valor: 900, dataVencimento: dataRelativa(-1), idCliente: idsCliente[5], idCategoria: servico, status: 'cancelado' })
 
+  // Projetos: vinculados a clientes do seed e a contas a receber, para o card
+  // financeiro mostrar recebido, a receber e atrasado de verdade.
+  const projetos: {
+    projeto: Record<string, unknown>
+    clientes: number[]
+    contas: string[]
+  }[] = [
+    {
+      projeto: {
+        nome: 'Jardim vertical do salão', status: 'emAndamento', orcamento: 7000,
+        descricao: 'Parede verde com irrigação por gotejamento no salão principal.',
+        dataInicio: dataRelativa(-20), dataPrevistaFim: dataRelativa(30),
+        cep: '00000-000', logradouro: 'Alameda das Palmeiras', numero: '175', bairro: 'Bairro Demonstração', cidade: 'Cidade Exemplo', uf: 'SP',
+      },
+      clientes: [idsCliente[3]!],
+      contas: ['Projeto do jardim vertical — entrada', 'Projeto do jardim vertical — saldo final'],
+    },
+    {
+      projeto: {
+        nome: 'Canteiros e irrigação da residência', status: 'emAndamento', orcamento: 6800,
+        descricao: 'Plantio de canteiros frontais e instalação de irrigação automática.',
+        dataInicio: dataRelativa(-10), dataPrevistaFim: dataRelativa(15),
+        cep: '00000-000', logradouro: 'Rua das Acácias', numero: '100', complemento: 'Casa', bairro: 'Bairro Demonstração', cidade: 'Cidade Exemplo', uf: 'SP',
+      },
+      clientes: [idsCliente[0]!, idsCliente[4]!],
+      contas: ['Plantio de canteiros — parcela única', 'Instalação de irrigação automática'],
+    },
+    {
+      projeto: {
+        nome: 'Revitalização das áreas comuns', status: 'aFazer', orcamento: 12500,
+        descricao: 'Troca da grama, novos canteiros e iluminação de jardim.',
+        dataInicio: dataRelativa(14), dataPrevistaFim: dataRelativa(60),
+        cep: '00000-000', logradouro: 'Rua das Bromélias', numero: '150', bairro: 'Bairro Demonstração', cidade: 'Cidade Exemplo', uf: 'SP',
+      },
+      clientes: [idsCliente[2]!],
+      contas: [],
+    },
+    {
+      projeto: {
+        nome: 'Poda e paisagismo do quintal', status: 'concluido', orcamento: 650,
+        dataInicio: dataRelativa(-12), dataPrevistaFim: dataRelativa(-7), dataFim: dataRelativa(-6),
+      },
+      clientes: [idsCliente[1]!],
+      contas: ['Poda de árvores e limpeza'],
+    },
+  ]
+  for (const { projeto: dados, clientes: ids, contas } of projetos) {
+    const [idProjeto] = await knex('projetos').insert(dados)
+    await knex('clientesProjetos').insert(ids.map(idCliente => ({ idCliente, idProjeto })))
+    if (contas.length) await knex('contasReceber').whereIn('descricao', contas).update({ idProjeto })
+  }
 }

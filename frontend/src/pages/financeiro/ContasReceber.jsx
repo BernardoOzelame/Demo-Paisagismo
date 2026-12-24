@@ -241,6 +241,9 @@ export default function ContasReceber() {
                                             </td>
                                             <td className="px-3 py-3 overflow-hidden">
                                                 <p className="text-sm text-muted-foreground truncate">{c.clienteNome ?? '—'}</p>
+                                                {c.projetoNome && (
+                                                    <p className="text-xs text-muted-foreground/80 truncate" title="Projeto">{c.projetoNome}</p>
+                                                )}
                                             </td>
                                             <td className="px-3 py-3 whitespace-nowrap overflow-hidden text-ellipsis">
                                                 <p className={`text-sm ${c.status === 'atrasado' ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}>
