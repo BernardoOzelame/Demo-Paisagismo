@@ -62,7 +62,6 @@ describe('planejarRecebimento', () => {
   it('recusa zero e negativo', () => {
     expect(() => planejarRecebimento(conta(100), 0)).toThrow(/maior que zero/)
     expect(() => planejarRecebimento(conta(100), -5)).toThrow(/maior que zero/)
-    // meio centavo arredonda para zero
     expect(() => planejarRecebimento(conta(100), 0.004)).toThrow(/maior que zero/)
   })
 

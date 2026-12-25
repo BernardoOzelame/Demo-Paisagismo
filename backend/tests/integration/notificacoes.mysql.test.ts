@@ -1,11 +1,3 @@
-/**
- * Notificações no MySQL real: idempotência do scanner, resolução quando o
- * problema some, leitura por usuário e rodadas simultâneas. Roda com
- * TEST_DB=1 (ver recorrencias.mysql.test.ts).
- *
- * Os dados de teste são criados por SQL direto (sem os services dos outros
- * módulos) e apagados no fim, junto com as notificações deles.
- */
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -148,7 +140,6 @@ describe.skipIf(!habilitado)('notificações no MySQL', () => {
     expect(resolvida).toMatchObject({ status: 'resolvida' })
     expect(resolvida!.resolvida_em).not.toBeNull()
 
-    // A conta volta a ficar pendente: nova notificação, sem a leitura antiga
     await pool.query(`UPDATE contasPagar SET status = 'pendente', dataPagamento = NULL WHERE id = ?`, [conta])
     await scanner.reavaliar()
     const historico = await notificacoesDe('contasPagar', conta)
@@ -180,7 +171,7 @@ describe.skipIf(!habilitado)('notificações no MySQL', () => {
 
     const resumoAntesB = await svc.resumo(usuarioB)
     await svc.marcarComoLida(n!.id, usuarioA)
-    await svc.marcarComoLida(n!.id, usuarioA) // de novo: sem erro
+    await svc.marcarComoLida(n!.id, usuarioA)
     const [[leitura]] = await pool.query<RowDataPacket[]>(
       'SELECT COUNT(*) AS n FROM notificacoesLeituras WHERE idNotificacao = ? AND idUsuario = ?', [n!.id, usuarioA])
     expect(Number(leitura!.n)).toBe(1)

@@ -1,12 +1,9 @@
 import { useState, useEffect } from 'react'
 import api from '@/services/api'
 
-// A rota /anexos/:id/imagem exige Authorization: Bearer, então <img src="...">
-// não serve: o navegador não manda o header. Buscamos como blob e guardamos o
-// objectURL num cache de módulo — a mesma imagem não é baixada de novo a cada
-// tecla digitada na busca nem a cada remontagem da lista.
-const cache = new Map()   // idAnexo -> objectURL
-const emVoo = new Map()   // idAnexo -> Promise<objectURL>
+// <img src> não manda o Authorization: Bearer que a rota exige; por isso blob + cache.
+const cache = new Map()
+const emVoo = new Map()
 const LIMITE_CACHE = 120
 
 function guardar(id, url) {
@@ -31,8 +28,6 @@ export function useImagemAnexo(idAnexo) {
     let ativo = true
     setLoading(true)
 
-    // Deduplicação: se duas linhas pedirem o mesmo anexo ao mesmo tempo,
-    // sai uma requisição só.
     let promessa = emVoo.get(idAnexo)
     if (!promessa) {
       promessa = api.get(`/anexos/${idAnexo}/imagem`, { responseType: 'blob' })

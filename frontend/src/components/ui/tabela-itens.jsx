@@ -1,10 +1,5 @@
 import { formatCurrency, formatQuantity } from '@/lib/utils'
 
-/**
- * Tabela somente leitura de itens (produto / qtd. / unitário / subtotal)
- * com rodapé de totais. Itens no formato da API:
- * { id, descricao, unidade, quantidade, precoUnitario, subtotal, observacao }.
- */
 export function TabelaItens({ itens, subtotal, desconto = 0, total }) {
   const temDesconto = Number(desconto) > 0
 

@@ -22,7 +22,6 @@ const STATUS_CONTA = {
     cancelado: { label: 'Cancelado', variant: 'destructive' },
 }
 
-// Botão de cada transição de status. "Reabrir" é a volta de concluído/cancelado para em andamento.
 function acaoTransicao(atual, destino) {
     if (destino === 'emAndamento' && (atual === 'concluido' || atual === 'cancelado')) {
         return { label: 'Reabrir', icon: RotateCcw, variant: 'outline' }
@@ -72,7 +71,6 @@ export default function DetalheProjeto() {
                 navigate('/projetos')
             })
             .finally(() => setLoading(false))
-        // Recarrega só quando o id muda (toast/navigate não precisam disparar nova busca)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id])
 
@@ -154,7 +152,6 @@ export default function DetalheProjeto() {
                 onClose={() => setConfirmarExclusao(false)}
             />
 
-            {/* Header */}
             <div className="sticky top-0 z-20 bg-background/80 backdrop-blur border-b border-border">
                 <div className="flex items-center justify-between px-6 h-14" style={{ height: '78px' }}>
                     <div className="flex items-center gap-3 min-w-0">
@@ -192,7 +189,6 @@ export default function DetalheProjeto() {
 
             <div className="max-w-6xl mx-auto px-6 py-6 space-y-5">
                 <div className="grid grid-cols-3 gap-5">
-                    {/* Dados do projeto */}
                     <Card className="col-span-2">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
@@ -232,7 +228,6 @@ export default function DetalheProjeto() {
                         </CardContent>
                     </Card>
 
-                    {/* Financeiro */}
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
@@ -273,7 +268,6 @@ export default function DetalheProjeto() {
                     </Card>
                 </div>
 
-                {/* Clientes */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
@@ -321,7 +315,6 @@ export default function DetalheProjeto() {
                     </CardContent>
                 </Card>
 
-                {/* Contas a receber */}
                 <Card>
                     <CardHeader>
                         <div className="flex items-center justify-between">
@@ -374,7 +367,6 @@ export default function DetalheProjeto() {
                     </CardContent>
                 </Card>
 
-                {/* Anexos são enviados pela tela de edição, como nas contas a pagar */}
                 <AnexosCard endpoint={`/projetos/${id}/anexos`} readOnly />
             </div>
         </div>

@@ -13,7 +13,6 @@ export const categoriaAtualizarSchema = z.object(campos).partial()
 export const categoriaListarSchema = z.object({
   busca: z.string().optional(),
   status: z.enum(['ativo', 'inativo']).optional().catch(undefined),
-  // 'null' = só categorias raiz
   idPai: z.union([z.literal('null'), z.coerce.number().int().positive()]).optional().catch(undefined),
   page: z.unknown().optional(),
   limit: z.unknown().optional(),

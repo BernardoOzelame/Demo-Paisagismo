@@ -1,13 +1,3 @@
-/**
- * Regras de notificação, sem banco: recebem as linhas já consultadas e a data
- * de hoje e devolvem as notificações que deveriam estar ativas AGORA. O
- * scanner compara com o que está gravado e cria, atualiza ou resolve.
- *
- * A chave identifica "o mesmo problema no mesmo estágio". Mudar de estágio
- * (vence em 3 dias -> vence hoje -> vencida) troca a chave: a antiga é
- * resolvida e a nova aparece como não lida. Dentro do mesmo estágio só o
- * texto muda (vence em 3 dias -> em 2 dias) e a leitura é mantida.
- */
 import { paraCentavos, paraReais } from '../contasReceber/saldo'
 import { situacaoEstoque } from '../produtos/estoque'
 
@@ -32,7 +22,6 @@ export interface NotificacaoDesejada {
   link: string
 }
 
-/** Contas a pagar que vencem até este número de dias à frente geram aviso. */
 export const DIAS_ANTECEDENCIA_PAGAR = 3
 
 const LIMITE_TITULO = 180
@@ -51,14 +40,11 @@ function finalizar(n: NotificacaoDesejada): NotificacaoDesejada {
   }
 }
 
-// ─── Datas ('YYYY-MM-DD', sem fuso) ─────────────────────────────
-
 const paraUtc = (data: string) => {
   const [a, m, d] = data.slice(0, 10).split('-').map(Number) as [number, number, number]
   return Date.UTC(a, m - 1, d)
 }
 
-/** Dias de `de` até `ate` (negativo se `ate` já passou). */
 export function diasEntre(de: string, ate: string): number {
   return Math.round((paraUtc(ate) - paraUtc(de)) / 86_400_000)
 }
@@ -79,8 +65,6 @@ function formatarQtd(valor: number) {
 
 const juntar = (...partes: (string | null | undefined | false)[]) => partes.filter(Boolean).join(' · ')
 
-// ─── Contas a pagar ─────────────────────────────────────────────
-
 export interface ContaPagarLinha {
   id: number
   descricao: string
@@ -89,11 +73,6 @@ export interface ContaPagarLinha {
   categoriaNome?: string | null
 }
 
-/**
- * Pendentes vencidas (crítico), vencendo hoje (crítico) ou nos próximos
- * DIAS_ANTECEDENCIA_PAGAR dias (alerta). Quem chama já filtra status
- * 'pendente'; a regra ignora as que ainda estão longe.
- */
 export function regraContasPagar(contas: ContaPagarLinha[], hoje: string): NotificacaoDesejada[] {
   const saida: NotificacaoDesejada[] = []
   for (const c of contas) {
@@ -129,8 +108,6 @@ export function regraContasPagar(contas: ContaPagarLinha[], hoje: string): Notif
   return saida
 }
 
-// ─── Contas a receber ───────────────────────────────────────────
-
 export interface ContaReceberLinha {
   id: number
   descricao: string
@@ -140,12 +117,6 @@ export interface ContaReceberLinha {
   clienteNome?: string | null
 }
 
-/**
- * Pendentes/parciais com vencimento passado. A mensagem mostra o saldo em
- * aberto (o original mostrava o valor cheio mesmo com recebimento parcial).
- * Faixas de atraso (até 7, até 30, mais de 30 dias) entram na chave para
- * reavisar quando o atraso piora, sem recriar a notificação todo dia.
- */
 export function regraContasReceber(contas: ContaReceberLinha[], hoje: string): NotificacaoDesejada[] {
   const saida: NotificacaoDesejada[] = []
   for (const c of contas) {
@@ -173,8 +144,6 @@ export function regraContasReceber(contas: ContaReceberLinha[], hoje: string): N
   return saida
 }
 
-// ─── Estoque ────────────────────────────────────────────────────
-
 export interface ProdutoLinha {
   id: number
   nome: string
@@ -185,15 +154,9 @@ export interface ProdutoLinha {
   controlaEstoque: boolean | number
   status: string
   idProdutoMaster?: number | null
-  /** Variações ativas; produto pai não tem saldo próprio e não gera aviso. */
   filhosCount?: number
 }
 
-/**
- * Produtos ativos que controlam estoque, com a mesma classificação da tela
- * de produtos: zerado (crítico) ou abaixo do mínimo (alerta). Variações
- * contam; o produto pai, não.
- */
 export function regraEstoqueBaixo(produtos: ProdutoLinha[]): NotificacaoDesejada[] {
   const saida: NotificacaoDesejada[] = []
   for (const p of produtos) {
@@ -218,7 +181,6 @@ export function regraEstoqueBaixo(produtos: ProdutoLinha[]): NotificacaoDesejada
       ),
       entidade: 'produtos',
       idEntidade: p.id,
-      // Variações são abertas a partir do produto pai
       link: `/produtos/${p.idProdutoMaster ?? p.id}`,
     }))
   }

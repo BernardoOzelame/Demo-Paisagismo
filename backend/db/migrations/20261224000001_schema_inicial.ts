@@ -1,16 +1,5 @@
 import type { Knex } from 'knex'
 
-/**
- * Schema inicial do Paisagismo Demo.
- *
- * Diferenças em relação ao sistema original (intencionais):
- * - chaves estrangeiras reais (o original não tinha FKs na maioria das tabelas);
- * - contasPagar.status não guarda mais 'atrasado': o atraso é calculado na
- *   leitura a partir de dataVencimento, então nunca fica desatualizado;
- * - anexos apontam para a conta via FK (idContaPagar) em vez de um par
- *   polimórfico tipoReferencia/idReferencia sem integridade.
- */
-
 function timestamps(knex: Knex, t: Knex.CreateTableBuilder) {
   t.dateTime('created_at').notNullable().defaultTo(knex.fn.now())
   t.dateTime('updated_at')
@@ -73,7 +62,6 @@ export async function up(knex: Knex): Promise<void> {
     t.string('descricao', 250).notNullable()
     t.decimal('valor', 10, 2).notNullable()
     t.enu('frequencia', ['semanal', 'mensal', 'anual']).notNullable().defaultTo('mensal')
-    // semanal: 0 (domingo) a 6 (sábado); mensal/anual: 1 a 31
     t.tinyint('diaVencimento').notNullable()
     t.tinyint('mesVencimento').nullable()
     t.integer('diasAntecedencia').notNullable().defaultTo(0)
@@ -98,8 +86,6 @@ export async function up(knex: Knex): Promise<void> {
     t.enu('status', ['pendente', 'pago', 'cancelado']).notNullable().defaultTo('pendente')
     t.text('observacao').nullable()
     timestamps(knex, t)
-    // Garante no banco que uma recorrência gera no máximo uma conta por vencimento.
-    // É isso que torna a geração idempotente mesmo com execuções concorrentes.
     t.unique(['idRecorrencia', 'dataVencimento'], { indexName: 'uq_contasPagar_recorrencia_vencimento' })
     t.index(['dataVencimento'], 'idx_contasPagar_vencimento')
     t.index(['status', 'dataVencimento'], 'idx_contasPagar_status_vencimento')

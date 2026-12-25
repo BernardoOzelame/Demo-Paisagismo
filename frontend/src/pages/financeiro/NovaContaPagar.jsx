@@ -30,7 +30,6 @@ export default function NovaContaPagar() {
   const [observacao, setObservacao] = useState('')
   const [idCategoria, setIdCategoria] = useState(null)
 
-  // Carrega dados para edição
   useEffect(() => {
     if (!isEdit) return
     api.get(`/contas-pagar/${id}`)

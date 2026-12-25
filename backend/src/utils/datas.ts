@@ -1,4 +1,3 @@
-/** Data de hoje ('YYYY-MM-DD') no fuso informado, independente do fuso do servidor. */
 export function hojeNoFuso(timeZone: string, agora: Date = new Date()): string {
   // en-CA formata como AAAA-MM-DD
   return new Intl.DateTimeFormat('en-CA', {

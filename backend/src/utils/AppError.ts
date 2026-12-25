@@ -1,4 +1,3 @@
-/** Erro esperado, com status HTTP e mensagem segura para o cliente. */
 export class AppError extends Error {
   readonly statusCode: number
   readonly isOperational = true

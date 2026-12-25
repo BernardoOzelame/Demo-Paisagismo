@@ -17,7 +17,6 @@ import {
 } from '@/lib/pedidoStatus'
 import api from '@/services/api'
 
-// Ações de status disponíveis a partir de cada situação.
 const ACOES_STATUS = {
   rascunho: [
     { status: 'enviado', label: 'Marcar como enviado', icon: Send },
@@ -128,7 +127,6 @@ export default function DetalheOrcamento() {
     else detalheValidade = `Vencido há ${Math.abs(diasValidade)} ${plural(Math.abs(diasValidade), 'dia', 'dias')}`
   }
 
-  // Itens cujo preço do catálogo mudou desde que o orçamento foi salvo
   const precosMudaram = !convertido && (orcamento.itens ?? []).some(
     i => i.precoAtual != null && Math.round(Number(i.precoAtual) * 100) !== Math.round(Number(i.precoUnitario) * 100),
   )

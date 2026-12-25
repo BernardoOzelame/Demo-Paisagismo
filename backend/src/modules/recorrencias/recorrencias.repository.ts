@@ -12,18 +12,7 @@ export function criarRepositorioMysql(db: Db): RepositorioGeracao {
       return (rows[0]?.ultimo as string | null) ?? null
     },
 
-    /**
-     * O UNIQUE (idRecorrencia, dataVencimento) faz o trabalho pesado: entre
-     * duas execuções simultâneas, só um INSERT passa; o outro recebe
-     * ER_DUP_ENTRY, que aqui significa "já existe".
-     *
-     * Alternativas descartadas:
-     * - INSERT IGNORE (usado no original) transforma QUALQUER erro em aviso
-     *   (FK inválida, valor truncado...) e a conta some sem erro nenhum.
-     * - ON DUPLICATE KEY UPDATE id = id: o mysql2 liga CLIENT_FOUND_ROWS por
-     *   padrão, então affectedRows vale 1 tanto para inserção quanto para
-     *   duplicata, e não dá para distinguir as duas.
-     */
+    // Não usar INSERT IGNORE (engole qualquer erro) nem ON DUPLICATE KEY (affectedRows não distingue duplicata)
     async inserirSeNaoExistir(conta: NovaContaRecorrente) {
       try {
         const [r] = await db.query<ResultSetHeader>(

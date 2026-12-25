@@ -1,12 +1,3 @@
-/**
- * Regras de movimentação de estoque, sem banco. Quantidades podem ser
- * fracionadas (KG, L, M2), então a conta é feita em milésimos inteiros:
- * 0,1 kg + 0,2 kg tem que dar exatamente 0,3 kg.
- *
- * - entrada: soma a quantidade informada;
- * - saida: subtrai e não deixa o saldo ficar negativo;
- * - ajuste (balanço): a quantidade informada é o saldo final contado.
- */
 import { AppError } from '../../utils/AppError'
 
 export type TipoMovimentacao = 'entrada' | 'saida' | 'ajuste'
@@ -20,7 +11,6 @@ const formatar = (milesimos: number) =>
 
 export interface Movimento {
   tipo: TipoMovimentacao
-  /** Delta com sinal aplicado ao saldo. */
   quantidade: number
   saldoAnterior: number
   saldoApos: number
@@ -61,11 +51,6 @@ export function calcularMovimento(saldoAtual: number, tipo: TipoMovimentacao, qu
   }
 }
 
-/**
- * Desfazer a última movimentação devolve o saldo ao `saldoAnterior` dela.
- * Só é seguro se o saldo atual ainda for o `saldoApos` gravado; se não for,
- * alguém mexeu no saldo por fora e desfazer apagaria essa mudança.
- */
 export function calcularDesfazer(saldoAtual: number, ultima: Pick<Movimento, 'saldoAnterior' | 'saldoApos'>) {
   if (paraMilesimos(saldoAtual) !== paraMilesimos(ultima.saldoApos)) {
     throw new AppError('O saldo atual não corresponde à última movimentação; não é possível desfazer.', 409)

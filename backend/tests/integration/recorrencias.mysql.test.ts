@@ -1,12 +1,3 @@
-/**
- * Integração com MySQL real: prova que a garantia contra duplicidade vem do
- * banco (UNIQUE), inclusive com execuções concorrentes, e que erros que não
- * são de duplicidade aparecem em vez de serem engolidos.
- *
- * Roda quando TEST_DB=1 (no CI, com o serviço MySQL). Localmente, com as
- * variáveis DB_* apontando para um banco de TESTE (as tabelas são limpas):
- *   npm run db:migrate && TEST_DB=1 npm test
- */
 import type { Knex } from 'knex'
 import type { Pool } from 'mysql2/promise'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -24,7 +15,7 @@ describe.skipIf(!habilitado)('geração de recorrências no MySQL', () => {
   beforeAll(async () => {
     // Imports dinâmicos: config/db valida as variáveis de ambiente ao carregar
     const { criarKnex } = await import('../../db/knex.js')
-    knex = criarKnex() // só para consultas; o schema vem de `npm run db:migrate`
+    knex = criarKnex()
 
     pool = (await import('../../src/config/db.js')).pool
     const repositorio = await import('../../src/modules/recorrencias/recorrencias.repository.js')
@@ -91,7 +82,6 @@ describe.skipIf(!habilitado)('geração de recorrências no MySQL', () => {
 
   it('erro que não é duplicidade é reportado, não engolido', async () => {
     const rec = await criarRecorrencia()
-    // Categoria inexistente -> violação de FK (o INSERT IGNORE do original esconderia isso)
     const resultado = await gerarContas([{ ...rec, idCategoria: 999_999 }], '2027-03-01', repo)
 
     expect(resultado.totalGeradas).toBe(0)

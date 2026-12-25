@@ -12,7 +12,6 @@ const usuarioId = (req: { usuario?: { id: number } }) => {
   return req.usuario.id
 }
 
-// GETs só leem: o scanner é o único que grava notificações.
 notificacoesRoutes.get('/', async (req, res) => {
   res.json(await NotificacoesService.listar(usuarioId(req), validar(notificacaoListarSchema, req.query)))
 })
@@ -29,7 +28,6 @@ notificacoesRoutes.patch('/:id/lida', async (req, res) => {
   res.json(await NotificacoesService.marcarComoLida(idParam(req.params.id), usuarioId(req)))
 })
 
-// Reavaliação sob demanda (ex.: logo depois de pagar uma conta ou repor estoque)
 notificacoesRoutes.post('/reavaliar', async (_req, res) => {
   res.json(await reavaliar())
 })

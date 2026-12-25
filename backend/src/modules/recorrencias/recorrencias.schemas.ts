@@ -22,12 +22,6 @@ const campos = {
   status: z.enum(['ativo', 'inativo']),
 }
 
-/**
- * Schema completo, com as regras que cruzam campos (dia da semana x dia do
- * mês, mês obrigatório na anual, fim >= início). A atualização mescla o
- * registro atual com o que foi enviado e valida o resultado inteiro, assim
- * trocar a frequência sem reenviar o dia nunca deixa um estado inválido.
- */
 export const recorrenciaSchema = z
   .object({
     ...campos,

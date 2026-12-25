@@ -19,7 +19,6 @@ const ENDERECO_VAZIO = {
     bairro: '', cidade: '', uf: '', referencia: '', principal: 1,
 }
 
-// ─── Máscaras ─────────────────────────────────────────────────
 function maskCpf(v) {
     return v.replace(/\D/g, '').slice(0, 11)
         .replace(/(\d{3})(\d)/, '$1.$2')
@@ -46,7 +45,6 @@ function stripMask(v) {
     return (v ?? '').replace(/\D/g, '')
 }
 
-// ─── Busca de CEP ─────────────────────────────────────────────
 async function buscarCep(cep, onSuccess, onError) {
     const limpo = cep.replace(/\D/g, '')
     if (limpo.length !== 8) return
@@ -65,7 +63,6 @@ async function buscarCep(cep, onSuccess, onError) {
     }
 }
 
-// ─── Componente principal ─────────────────────────────────────
 export default function NovoCliente() {
     const { id } = useParams()
     const navigate = useNavigate()
@@ -86,16 +83,12 @@ export default function NovoCliente() {
     const [enderecos, setEnderecos] = useState([{ ...ENDERECO_VAZIO }])
     const [errors, setErrors] = useState({})
 
-    // Trocar o tipo limpa o documento (a máscara muda). Isso fica no handler
-    // da troca, e não num useEffect([tipo]): o efeito também disparava quando a
-    // edição carregava um cliente PJ e apagava o CNPJ recém-carregado (bug do
-    // original: salvar em seguida gravava o CNPJ como nulo).
+    // Fica no handler, não num useEffect([tipo]): o efeito apagava o CNPJ ao carregar um cliente PJ na edição.
     function trocarTipo(novoTipo) {
         setTipo(novoTipo)
         setCpfcnpj('')
     }
 
-    // Carrega dados se for edição
     useEffect(() => {
         if (!isEdit) return
         api.get(`/clientes/${id}`)
@@ -120,11 +113,9 @@ export default function NovoCliente() {
                 navigate('/clientes')
             })
             .finally(() => setLoading(false))
-    // Recarrega só quando o id muda (toast/navigate não precisam disparar nova busca)
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id])
 
-    // ── Endereços ──────────────────────────────────────────────
     function addEndereco() {
         setEnderecos(prev => [...prev, { ...ENDERECO_VAZIO, principal: 0 }])
     }
@@ -149,7 +140,6 @@ export default function NovoCliente() {
         updateEndereco(idx, 'cep', formatCep(valor))
     }
 
-    // ── Validação ─────────────────────────────────────────────
     function validar() {
         const e = {}
         if (!nome.trim()) e.nome = 'Nome é obrigatório.'
@@ -157,7 +147,6 @@ export default function NovoCliente() {
         return Object.keys(e).length === 0
     }
 
-    // ── Salvar ────────────────────────────────────────────────
     async function handleSalvar() {
         if (!validar()) return
         setSalvando(true)
@@ -203,7 +192,6 @@ export default function NovoCliente() {
 
     return (
         <div className="min-h-screen bg-background">
-            {/* Header */}
             <div className="sticky top-0 z-20 bg-background/80 backdrop-blur border-b border-border">
                 <div className="flex items-center justify-between px-6 h-14" style={{ height: '78px' }}>
                     <div className="flex items-center gap-3">
@@ -225,7 +213,6 @@ export default function NovoCliente() {
 
             <div className="max-w-6xl mx-auto px-6 py-6 space-y-5">
 
-                {/* Dados pessoais */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
@@ -282,7 +269,6 @@ export default function NovoCliente() {
                     </CardContent>
                 </Card>
 
-                {/* Contatos */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
@@ -321,7 +307,6 @@ export default function NovoCliente() {
                     </CardContent>
                 </Card>
 
-                {/* Endereços */}
                 <Card>
                     <CardHeader>
                         <div className="flex items-center justify-between">
@@ -408,7 +393,6 @@ export default function NovoCliente() {
                     </CardContent>
                 </Card>
 
-                {/* Observações */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">

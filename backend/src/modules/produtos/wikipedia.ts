@@ -1,13 +1,3 @@
-/**
- * Busca de nome científico (Wikipedia + Wikidata, propriedade P225) e de
- * imagem da espécie.
- *
- * Correção de segurança (SSRF): o original baixava QUALQUER URL enviada pelo
- * cliente, seguindo redirects para qualquer host e sem limite de tamanho, o
- * que permitia usar o servidor para acessar serviços internos ou esgotar a
- * memória. Aqui o download só aceita https://upload.wikimedia.org, não segue
- * redirects, tem timeout e teto de bytes.
- */
 import { AppError } from '../../utils/AppError'
 
 const USER_AGENT = 'PaisagismoDemo/1.0 (projeto de portfolio)'
@@ -96,6 +86,7 @@ export function urlDeImagemPermitida(bruta: string): boolean {
   }
 }
 
+// Contra SSRF: só hosts permitidos, sem seguir redirects, com timeout e teto de bytes
 export async function baixarImagem(bruta: string): Promise<{ buffer: Buffer; mimeType: string }> {
   if (!urlDeImagemPermitida(bruta)) throw new AppError('Só são aceitas imagens de upload.wikimedia.org.', 400)
 

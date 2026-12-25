@@ -30,7 +30,6 @@ const SITUACAO_CFG = {
 
 const LIMIT_MOV = 15
 
-/** 'AAAA-MM-DD HH:mm:ss' (horário local do servidor) → 'DD/MM/AAAA HH:mm', sem conversão de fuso. */
 function formatDataHora(valor) {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(valor ?? ''))
   if (!m) return '—'
@@ -94,7 +93,6 @@ export default function DetalheProduto() {
 
   useEffect(() => { carregarMovs(pageMov) }, [carregarMovs, pageMov])
 
-  // POST e DELETE de movimentação devolvem o produto atualizado.
   function aplicarProdutoAtualizado(data) {
     if (data && typeof data === 'object') setProduto(prev => ({ ...prev, ...data }))
     else carregarProduto()
@@ -157,7 +155,6 @@ export default function DetalheProduto() {
     red: { fundo: 'bg-red-50', rotulo: 'text-red-700', valor: 'text-red-600' },
   }
 
-  // Barra: referência é o máximo; sem máximo, 3x o mínimo.
   const referenciaBarra = Number(produto.quantidadeMax ?? 0) || Number(produto.quantidadeMin ?? 0) * 3 || 1
   const larguraBarra = Math.max(0, Math.min(100, (Number(produto.quantidade ?? 0) / referenciaBarra) * 100))
 
@@ -177,7 +174,6 @@ export default function DetalheProduto() {
         onConfirm={desfazerUltima}
       />
 
-      {/* Header */}
       <div className="sticky top-0 z-20 bg-background/80 backdrop-blur border-b border-border">
         <div className="flex items-center justify-between px-6" style={{ height: '78px' }}>
           <div className="flex items-center gap-3 min-w-0">
@@ -205,7 +201,6 @@ export default function DetalheProduto() {
 
       <div className="max-w-6xl mx-auto px-6 py-6 grid grid-cols-3 gap-5">
 
-        {/* Coluna principal */}
         <div className={`space-y-5 ${isPai ? 'col-span-3' : 'col-span-2'}`}>
 
           {isPai && (
@@ -227,7 +222,6 @@ export default function DetalheProduto() {
             </button>
           )}
 
-          {/* Identificação */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -255,7 +249,6 @@ export default function DetalheProduto() {
 
           <AnexosCard endpoint={`/produtos/${id}/anexos`} readOnly />
 
-          {/* Estoque */}
           {!isPai && controla && (
             <Card>
               <CardHeader>
@@ -315,7 +308,6 @@ export default function DetalheProduto() {
             </Card>
           )}
 
-          {/* Movimentações */}
           {!isPai && controla && (
             <Card>
               <CardHeader>
@@ -350,7 +342,6 @@ export default function DetalheProduto() {
                               const cfg = TIPO_CFG[m.tipo] ?? TIPO_CFG.ajuste
                               const Icon = cfg.icon
                               const delta = Number(m.quantidade ?? 0)
-                              // quantidade é o delta com sinal (saída e balanço para baixo são negativos)
                               const corDelta = delta > 0 ? 'text-brand-600' : delta < 0 ? 'text-red-500' : 'text-muted-foreground'
                               const ehUltima = pageMov === 1 && index === 0
                               return (
@@ -409,7 +400,6 @@ export default function DetalheProduto() {
             </Card>
           )}
 
-          {/* Variações (só para pais) */}
           {isPai && (
             <Card>
               <CardHeader>
@@ -480,7 +470,6 @@ export default function DetalheProduto() {
           )}
         </div>
 
-        {/* Lateral */}
         {!isPai && (
           <div className="space-y-5">
             <Card>

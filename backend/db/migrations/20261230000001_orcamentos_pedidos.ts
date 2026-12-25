@@ -1,29 +1,12 @@
 import type { Knex } from 'knex'
 
-/**
- * Orçamentos e pedidos.
- *
- * Diferenças em relação ao original:
- * - os itens guardam um retrato do produto (descrição, unidade, preço) além
- *   da FK: o documento impresso não muda quando o cadastro muda;
- * - `pedidos.idOrcamento` é UNIQUE: um orçamento vira no máximo um pedido,
- *   garantido pelo banco (o original marcava o status antes de criar o
- *   pedido, e dois cliques simultâneos podiam gerar dois pedidos);
- * - não existe tabela `pagamentos` nem o marcador `__parcela_pendente__`: as
- *   parcelas do pedido SÃO contas a receber (`contasReceber.idPedido`), e os
- *   pagamentos são os recebimentos dessas contas;
- * - a baixa de estoque é uma movimentação comum com `idPedido` (o original
- *   usava triggers que mexiam no saldo sem passar pelas regras da aplicação);
- * - CHECKs garantem totais coerentes (total = subtotal - desconto, sem
- *   desconto maior que o subtotal).
- */
 const FORMAS = ['dinheiro', 'pix', 'cartao', 'boleto', 'transferencia', 'cheque']
 
 function colunasDeValores(t: Knex.CreateTableBuilder) {
   t.decimal('subtotal', 12, 2).notNullable().defaultTo(0)
   t.enu('descontoTipo', ['valor', 'percentual']).notNullable().defaultTo('valor')
-  t.decimal('descontoValor', 12, 2).notNullable().defaultTo(0) // R$ ou %, como digitado
-  t.decimal('desconto', 12, 2).notNullable().defaultTo(0) // valor em R$ calculado
+  t.decimal('descontoValor', 12, 2).notNullable().defaultTo(0)
+  t.decimal('desconto', 12, 2).notNullable().defaultTo(0)
   t.decimal('total', 12, 2).notNullable().defaultTo(0)
 }
 
@@ -58,7 +41,6 @@ export async function up(knex: Knex): Promise<void> {
     t.date('validade').nullable()
     t.enu('status', ['rascunho', 'enviado', 'aprovado', 'convertido', 'cancelado']).notNullable().defaultTo('rascunho')
     colunasDeValores(t)
-    // Intenção de pagamento (só informativa; vira parcelas na conversão)
     t.enu('formaPagamento', FORMAS).nullable()
     t.tinyint('numeroParcelas').unsigned().nullable()
     t.text('observacao').nullable()
@@ -123,8 +105,6 @@ export async function up(knex: Knex): Promise<void> {
 }
 
 export async function down(knex: Knex): Promise<void> {
-  // Contas e movimentações geradas por pedidos continuam existindo (o saldo
-  // do estoque continua batendo com a soma); só perdem o vínculo.
   await knex.schema.alterTable('contasReceber', t => {
     t.dropForeign(['idPedido'])
     t.dropIndex(['idPedido'], 'idx_contas_receber_pedido')

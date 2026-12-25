@@ -22,7 +22,6 @@ function regra(parcial: Partial<RegraRecorrencia>): RegraRecorrencia {
   }
 }
 
-/** Encadeia n vencimentos a partir do primeiro. */
 function sequencia(r: RegraRecorrencia, n: number): string[] {
   const datas: string[] = []
   let atual = primeiroVencimento(r)
@@ -101,7 +100,6 @@ describe('anual', () => {
 
 describe('semanal', () => {
   it('primeiro vencimento é o próximo dia da semana configurado', () => {
-    // 2026-12-24 é quinta-feira (4); sexta = 5
     expect(formatarData(primeiroVencimento(regra({ frequencia: 'semanal', diaVencimento: 5, dataInicio: '2026-12-24' })))).toBe('2026-12-25')
   })
 
@@ -147,7 +145,6 @@ describe('vencimentosDevidos', () => {
   })
 
   it('antecedência atravessando a virada de mês com dia 31', () => {
-    // vencimento 28/02/2027, antecedência 3 -> lança em 25/02
     const r = regra({ diaVencimento: 31, dataInicio: '2027-01-01', diasAntecedencia: 3 })
     expect(vencimentosDevidos(r, { ultimoVencimento: '2027-01-31', hoje: '2027-02-24' }).datas).toEqual([])
     expect(vencimentosDevidos(r, { ultimoVencimento: '2027-01-31', hoje: '2027-02-25' }).datas).toEqual(['2027-02-28'])
@@ -168,7 +165,6 @@ describe('vencimentosDevidos', () => {
   })
 
   it('não sinaliza truncado quando os ciclos devidos cabem exatamente no limite', () => {
-    // Regressão: no original a flag ficava true na última volta mesmo sem sobrar nada
     const r = regra({ diaVencimento: 10, dataInicio: '2026-10-01' })
     expect(vencimentosDevidos(r, { ultimoVencimento: null, hoje: '2026-12-24', limite: 3 })).toEqual({
       datas: ['2026-10-10', '2026-11-10', '2026-12-10'],
@@ -199,7 +195,6 @@ describe('validarRegra', () => {
 
 describe('hojeNoFuso', () => {
   it('usa o fuso da aplicação, não o do servidor', () => {
-    // 02:00 UTC de 1º de janeiro ainda é 31/12 em São Paulo (UTC-3)
     const instante = new Date('2027-01-01T02:00:00Z')
     expect(hojeNoFuso('America/Sao_Paulo', instante)).toBe('2026-12-31')
     expect(hojeNoFuso('UTC', instante)).toBe('2027-01-01')

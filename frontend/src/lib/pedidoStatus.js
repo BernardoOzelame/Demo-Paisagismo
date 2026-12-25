@@ -1,13 +1,5 @@
 import { Clock, AlertCircle, CheckCircle2, XCircle } from 'lucide-react'
 
-// ─────────────────────────────────────────────────────────────
-// Fonte única dos rótulos e badges de orçamentos e pedidos.
-// Listagem, detalhe e impressão importam daqui para que o
-// vocabulário seja o mesmo em todas as telas.
-// ─────────────────────────────────────────────────────────────
-
-// Situação do pedido: definida pelo usuário, exceto "atendido",
-// que o backend calcula sozinho quando todas as parcelas são recebidas.
 export const STATUS_PEDIDO = {
   emAberto: {
     label: 'Em aberto',
@@ -35,10 +27,8 @@ export const STATUS_PEDIDO = {
   },
 }
 
-// Situações que o usuário pode escolher manualmente.
 export const STATUS_PEDIDO_FLUXO = ['emAberto', 'aguardandoPagamento', 'atendido']
 
-// Status de pagamento: calculado pelo backend a partir das parcelas.
 export const STATUS_PAGAMENTO = {
   pendente: { label: 'Pendente', variant: 'secondary' },
   parcial: { label: 'Parcial', variant: 'warning' },
@@ -47,7 +37,6 @@ export const STATUS_PAGAMENTO = {
   cancelado: { label: 'Cancelado', variant: 'destructive' },
 }
 
-// Status de cada parcela (conta a receber).
 export const STATUS_PARCELA = {
   pendente: { label: 'Pendente', variant: 'secondary' },
   parcial: { label: 'Parcial', variant: 'warning' },
@@ -93,18 +82,11 @@ export function statusOrcamentoConfig(status) {
   return STATUS_ORCAMENTO[status] ?? { label: status, variant: 'secondary' }
 }
 
-// ─── Utilitários compartilhados pelas telas de venda ─────────
-
 export function hojeIso() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/**
- * Prévia dos totais na tela. O valor que vale é sempre o calculado pelo
- * servidor (que relê os preços do catálogo); aqui é só para o usuário ter
- * noção do total enquanto monta o pedido/orçamento.
- */
 export function calcularTotais(itens, descontoTipo, descontoValor) {
   const subtotalCent = (itens ?? []).reduce(
     (soma, item) => soma + Math.round((Number(item.precoVenda) || 0) * (Number(item.quantidade) || 0) * 100),
@@ -121,10 +103,6 @@ export function calcularTotais(itens, descontoTipo, descontoValor) {
   }
 }
 
-/**
- * Mesma regra de divisão do servidor: cada parcela recebe floor(total/N)
- * centavos e o resto fica na ÚLTIMA parcela.
- */
 export function dividirEmParcelas(total, quantidade) {
   const n = Math.max(1, Number(quantidade) || 1)
   const totalCent = Math.round((Number(total) || 0) * 100)
@@ -141,7 +119,6 @@ export function formatCpfCnpj(valor) {
   return valor
 }
 
-/** Endereço do cliente em uma linha ("Rua X, 10, Apto 2 — Bairro — Cidade/UF · CEP"). */
 export function formatEndereco(e) {
   if (!e) return ''
   const rua = [e.logradouro, e.numero, e.complemento].filter(Boolean).join(', ')
@@ -150,10 +127,6 @@ export function formatEndereco(e) {
   return e.cep ? `${partes} · CEP ${e.cep}` : partes
 }
 
-/**
- * Converte um produto vindo da busca (ou um item salvo) no formato da lista.
- * `precoVenda` serve apenas de prévia: o servidor sempre relê o preço do catálogo.
- */
 export function itemDeProduto(produto, quantidade = 1) {
   return {
     idProduto: produto.id,
@@ -168,7 +141,6 @@ export function itemDeProduto(produto, quantidade = 1) {
   }
 }
 
-/** Converte um item salvo de orçamento (GET /orcamentos/:id) no formato da lista editável. */
 export function itemDeItemSalvo(item) {
   return {
     idProduto: item.idProduto,
@@ -183,7 +155,6 @@ export function itemDeItemSalvo(item) {
   }
 }
 
-/** Monta o payload `itens` aceito pela API (sem preço). */
 export function itensParaPayload(itens) {
   return itens.map(i => ({
     idProduto: i.idProduto,
@@ -192,7 +163,6 @@ export function itensParaPayload(itens) {
   }))
 }
 
-/** Mensagem de erro padrão da API (`{ erro }`). */
 export function mensagemErro(err, padrao = 'Tente novamente.') {
   return err?.response?.data?.erro ?? padrao
 }

@@ -1,10 +1,3 @@
-/**
- * AnexosCard — componente genérico de anexos (imagens, PDFs e planilhas).
- *
- * As imagens e PDFs são carregadas via Axios (com JWT) e exibidas como blob URLs,
- * resolvendo o problema de autenticação em tags <img> e <iframe>.
- */
-
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ImagePlus, Loader2, Trash2, ZoomIn, X, FileSpreadsheet, FileText, Download, ImageIcon, Clock } from 'lucide-react'
@@ -16,8 +9,7 @@ import api from '@/services/api'
 
 const MAX_ANEXOS_PADRAO = 5
 
-// Espelha as regras do middleware de upload do backend (middlewares/upload.js)
-// para validar localmente os anexos pendentes antes de existir um registro salvo.
+// Espelha as regras do middleware de upload do backend (middlewares/upload.js).
 const MIME_IMAGENS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const MIME_PERMITIDOS = [
     ...MIME_IMAGENS,
@@ -28,9 +20,8 @@ const MIME_PERMITIDOS = [
 ]
 const ACCEPT_IMAGENS = MIME_IMAGENS.join(',')
 const ACCEPT_TODOS = MIME_PERMITIDOS.join(',')
-const TAMANHO_MAX = 10 * 1024 * 1024 // 10 MB
+const TAMANHO_MAX = 10 * 1024 * 1024
 
-// ── Utilitário ────────────────────────────────────────────────────────────────
 function tipoAnexo(nomeOriginal = '') {
     const ext = nomeOriginal.split('.').pop().toLowerCase()
     if (['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext)) return 'imagem'
@@ -39,7 +30,6 @@ function tipoAnexo(nomeOriginal = '') {
     return 'outro'
 }
 
-// ── Lightbox ──────────────────────────────────────────────────────────────────
 function Lightbox({ src, alt, tipo, onClose }) {
     useEffect(() => {
         const handler = e => { if (e.key === 'Escape') onClose() }
@@ -80,13 +70,11 @@ function Lightbox({ src, alt, tipo, onClose }) {
     )
 }
 
-// ── Hook: carrega imagem ou PDF autenticado e retorna blob URL ────────────────
 function useAnexoBlob(id, tipo) {
     const [src, setSrc] = useState(null)
     const [loading, setLoading] = useState(true)
 
     useEffect(() => {
-        // Para planilhas/outros não há preview útil — não faz request
         if (!id || !['imagem', 'pdf'].includes(tipo)) {
             setLoading(false)
             return
@@ -101,20 +89,17 @@ function useAnexoBlob(id, tipo) {
             .catch(() => setSrc(null))
             .finally(() => setLoading(false))
 
-        // Libera memória ao desmontar
         return () => { if (blobUrl) URL.revokeObjectURL(blobUrl) }
     }, [id, tipo])
 
     return { src, loading }
 }
 
-// ── Ícones para tipos sem preview visual ──────────────────────────────────────
 const ICONES = {
     planilha: <FileSpreadsheet className="h-8 w-8 text-green-600" />,
     outro: <FileText className="h-8 w-8 text-muted-foreground" />,
 }
 
-// ── Conteúdo do preview por tipo ──────────────────────────────────────────────
 function PreviewConteudo({ tipo, src, loading, nomeOriginal }) {
     if (loading) {
         return (
@@ -144,7 +129,6 @@ function PreviewConteudo({ tipo, src, loading, nomeOriginal }) {
         )
     }
 
-    // Planilha / outro — ícone centralizado
     return (
         <div className="w-full h-full flex flex-col items-center justify-center gap-1 px-2">
             {ICONES[tipo] ?? ICONES.outro}
@@ -155,7 +139,6 @@ function PreviewConteudo({ tipo, src, loading, nomeOriginal }) {
     )
 }
 
-// ── Tile de anexo individual ──────────────────────────────────────────────────
 function ImageTile({ anexo, readOnly, onZoom, onDelete }) {
     const tipo = tipoAnexo(anexo.nomeOriginal)
     const { src, loading } = useAnexoBlob(anexo.id, tipo)
@@ -168,7 +151,6 @@ function ImageTile({ anexo, readOnly, onZoom, onDelete }) {
     async function handleDownload() {
         setDownloading(true)
         try {
-            // Reutiliza o blob já carregado (imagem/pdf); faz request pontual para planilhas/outros
             let blobUrl = src
             let tempUrl = false
 
@@ -185,7 +167,7 @@ function ImageTile({ anexo, readOnly, onZoom, onDelete }) {
 
             if (tempUrl) URL.revokeObjectURL(blobUrl)
         } catch {
-            // falha silenciosa — o toast de erro ficaria fora do escopo aqui
+            // falha silenciosa
         } finally {
             setDownloading(false)
         }
@@ -202,7 +184,6 @@ function ImageTile({ anexo, readOnly, onZoom, onDelete }) {
                 nomeOriginal={anexo.nomeOriginal}
             />
 
-            {/* Overlay com ações */}
             {!loading && (
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
                     {podeZoom && (
@@ -242,7 +223,6 @@ function ImageTile({ anexo, readOnly, onZoom, onDelete }) {
                 </div>
             )}
 
-            {/* Nome no rodapé */}
             <div className="absolute bottom-0 inset-x-0 bg-black/50 px-2 py-1 translate-y-full group-hover:translate-y-0 transition-transform">
                 <p className="text-[10px] text-white truncate">{anexo.nomeOriginal}</p>
             </div>
@@ -250,7 +230,6 @@ function ImageTile({ anexo, readOnly, onZoom, onDelete }) {
     )
 }
 
-// ── Tile de anexo pendente (selecionado antes de o registro existir) ──────────
 function PendingTile({ pendente, onRemover, onZoom }) {
     const tipo = tipoAnexo(pendente.nomeOriginal)
     const [localSrc, setLocalSrc] = useState(null)
@@ -306,16 +285,7 @@ function PendingTile({ pendente, onRemover, onZoom }) {
     )
 }
 
-// ── Componente principal ──────────────────────────────────────────────────────
-// Novos arquivos nunca são enviados no momento da seleção — ficam retidos
-// localmente ("pendentes") e só são efetivamente enviados quando o componente
-// pai chamar `ref.current.uploadPendentes(endpoint)`, ao salvar o registro.
-// Isso vale tanto para criação (endpoint ainda não existe) quanto para edição
-// (endpoint já existe, mas o upload continua adiado até o clique em Salvar).
-// `anexos` (vindos da API) só existem em modo edição e são exibidos junto aos
-// pendentes; sua exclusão continua imediata, pois já existem no servidor.
-// `maxAnexos` ajusta o limite exibido e validado; deve espelhar o `max` do dono
-// no backend (DONOS em anexos.service).
+// `maxAnexos` deve espelhar o `max` do dono no backend (DONOS em anexos.service).
 export const AnexosCard = forwardRef(function AnexosCard({ endpoint, readOnly = false, apenasImagens = false, maxAnexos = MAX_ANEXOS_PADRAO, onBuscarImagemWikipedia = null }, ref) {
     const toast = useToast()
     const inputRef = useRef(null)
@@ -347,10 +317,6 @@ export const AnexosCard = forwardRef(function AnexosCard({ endpoint, readOnly = 
 
     useEffect(() => { carregar() }, [carregar])
 
-    // Novos arquivos nunca são enviados na hora — ficam retidos ("pendentes")
-    // até o componente pai chamar uploadPendentes() ao salvar o registro.
-    // Isso vale tanto para a criação (endpoint ainda não existe) quanto para
-    // a edição (endpoint já existe, mas o envio real só ocorre ao clicar em Salvar).
     function handleFiles(files) {
         if (!files?.length) return
         const file = files[0]
@@ -384,8 +350,6 @@ export const AnexosCard = forwardRef(function AnexosCard({ endpoint, readOnly = 
         setPendentes(prev => prev.filter(p => p.tempId !== tempId))
     }
 
-    // Exposto ao componente pai: após criar o registro e obter seu ID real,
-    // ele chama isto para efetivamente enviar os arquivos retidos localmente.
     useImperativeHandle(ref, () => ({
         temPendentes: pendentes.length > 0,
         async uploadPendentes(endpointFinal) {

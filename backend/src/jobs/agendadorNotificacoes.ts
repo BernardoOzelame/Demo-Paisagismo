@@ -2,15 +2,6 @@ import cron from 'node-cron'
 import { env } from '../config/env'
 import { reavaliar } from '../modules/notificacoes/scanner'
 
-/**
- * Reavaliação periódica das notificações (vencimentos e estoque).
- *
- * - A cada 10 minutos, no fuso APP_TIMEZONE. O horário é constante de código
- *   (não há variável de ambiente própria); o original lia NOTIF_CRON.
- * - Roda uma vez na subida, para o sino já abrir atualizado.
- * - noOverlap evita sobreposição no mesmo processo; entre processos quem
- *   garante a não duplicidade é o UNIQUE em notificacoes.chaveAtiva.
- */
 export const NOTIFICACOES_CRON = '*/10 * * * *'
 
 async function executar(origem: string) {

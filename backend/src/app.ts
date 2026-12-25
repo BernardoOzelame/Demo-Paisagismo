@@ -29,7 +29,7 @@ export function criarApp() {
     .filter(Boolean)
 
   app.disable('x-powered-by')
-  app.set('trust proxy', env().TRUST_PROXY) // IP real atrás de proxy: rate limit e auditoria
+  app.set('trust proxy', env().TRUST_PROXY)
   app.use(helmet())
   app.use(cors({ origin: origens, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }))
   app.use(express.json({ limit: '1mb' }))
@@ -38,7 +38,6 @@ export function criarApp() {
     res.json({ status: 'ok' })
   })
 
-  // Mutações de cada recurso passam pela auditoria depois da autenticação
   const protegida = [autenticar, auditarMutacoes]
   const api = express.Router()
   api.use('/auth', authRoutes)

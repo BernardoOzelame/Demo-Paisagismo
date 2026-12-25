@@ -1,17 +1,5 @@
 import type { Knex } from 'knex'
 
-/**
- * Trilha de auditoria: quem fez o quê, em qual registro e quando.
- *
- * Diferenças em relação ao original:
- * - só mutações bem-sucedidas e eventos de login entram (o original gravava
- *   toda requisição, GETs inclusive, com o body cru, senhas incluídas);
- * - `detalhes` guarda apenas o diff antes/depois de campos permitidos por
- *   entidade, com strings truncadas e tamanho total limitado;
- * - idUsuario tem FK com SET NULL: remover um usuário preserva o histórico;
- * - entidade/idEntidade sem FK (o registro auditado pode ser apagado);
- * - índices para as consultas da tela e para o expurgo por data.
- */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable('auditoria', t => {
     t.bigIncrements('id')

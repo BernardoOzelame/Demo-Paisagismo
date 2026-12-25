@@ -1,11 +1,5 @@
 import type { Knex } from 'knex'
 
-/**
- * Categorias com hierarquia de 2 níveis (raiz -> subcategoria) e exclusão lógica.
- * O nome deixa de ser único na tabela: a unicidade passa a valer entre as
- * categorias não excluídas do mesmo pai (regra no serviço), senão excluir
- * "Adubos" impediria criar outra "Adubos" depois.
- */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.alterTable('categorias', t => {
     t.dropUnique(['nome'], 'uq_categorias_nome')

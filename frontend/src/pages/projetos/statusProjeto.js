@@ -1,4 +1,3 @@
-// Status de projeto — compartilhado entre listagem, detalhe e a ficha do cliente.
 export const STATUS_PROJETO = {
     aFazer: { label: 'A fazer', variant: 'secondary' },
     emAndamento: { label: 'Em andamento', variant: 'warning' },

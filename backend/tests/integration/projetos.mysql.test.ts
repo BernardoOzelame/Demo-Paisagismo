@@ -1,10 +1,3 @@
-/**
- * Projetos no MySQL real: transições de status e datas, sincronização de
- * clientes, resumo financeiro com recebimentos parciais, bloqueio da exclusão
- * com saldo em aberto e integração com contas a receber e clientes.
- *
- * Roda com TEST_DB=1 (ver recorrencias.mysql.test.ts).
- */
 import type { Pool, RowDataPacket } from 'mysql2/promise'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -21,7 +14,7 @@ describe.skipIf(!habilitado)('projetos no MySQL', () => {
 
   const limpar = async () => {
     await pool.query('DELETE FROM contasReceber WHERE descricao LIKE ?', [`${PREFIXO}%`])
-    await pool.query('DELETE FROM projetos WHERE nome LIKE ?', [`${PREFIXO}%`]) // clientesProjetos em cascata
+    await pool.query('DELETE FROM projetos WHERE nome LIKE ?', [`${PREFIXO}%`])
     await pool.query('DELETE FROM clientes WHERE nome LIKE ?', [`${PREFIXO}%`])
   }
 
@@ -69,7 +62,7 @@ describe.skipIf(!habilitado)('projetos no MySQL', () => {
     await expect(svc.alterarStatus(p.id, 'aFazer')).rejects.toThrow(/Não é possível/)
     await expect(svc.alterarStatus(p.id, 'cancelado')).rejects.toThrow(/Não é possível/)
 
-    r = await svc.alterarStatus(p.id, 'emAndamento') // reabrir
+    r = await svc.alterarStatus(p.id, 'emAndamento')
     expect(r).toMatchObject({ status: 'emAndamento', dataInicio: hoje, dataFim: null })
 
     r = await svc.alterarStatus(p.id, 'cancelado')
@@ -89,7 +82,6 @@ describe.skipIf(!habilitado)('projetos no MySQL', () => {
     const p = await novoProjeto({ idClientes: [idsClientes[0]!, idsClientes[1]!] })
     let r = await svc.atualizar(p.id, { idClientes: [idsClientes[1]!, idsClientes[2]!] })
     expect(r.clientes.map(c => c.id).sort()).toEqual([idsClientes[1], idsClientes[2]].sort())
-    // atualizar outros campos não mexe nos vínculos
     r = await svc.atualizar(p.id, { nome: `${PREFIXO} renomeado` })
     expect(r.clientes).toHaveLength(2)
     r = await svc.atualizar(p.id, { idClientes: [] })
@@ -108,7 +100,7 @@ describe.skipIf(!habilitado)('projetos no MySQL', () => {
 
     await expect(novoProjeto({ nome: `${PREFIXO} órfão`, idClientes: [idsClientes[3]!] })).rejects.toMatchObject({ statusCode: 400 })
     const [[depois]] = await pool.query<RowDataPacket[]>('SELECT COUNT(*) AS n FROM projetos WHERE nome = ?', [`${PREFIXO} órfão`])
-    expect(Number(depois!.n)).toBe(0) // a transação desfez o INSERT do projeto
+    expect(Number(depois!.n)).toBe(0)
   })
 
   it('listagem traz clienteNome e totalClientes e filtra por status/cliente', async () => {
@@ -135,7 +127,6 @@ describe.skipIf(!habilitado)('projetos no MySQL', () => {
     expect(r.contasReceber).toHaveLength(4)
     expect(r.contasReceber.find(c => c.id === atrasada.id)).toMatchObject({ status: 'atrasado', saldo: 600 })
 
-    // contas a receber: filtro e nome do projeto
     const lista = await contas.listar({ idProjeto: p.id })
     expect(lista.total).toBe(4)
     expect(lista.dados[0]).toMatchObject({ idProjeto: p.id, projetoNome: `${PREFIXO} projeto` })
@@ -151,7 +142,7 @@ describe.skipIf(!habilitado)('projetos no MySQL', () => {
     await svc.excluir(p.id)
     await expect(svc.buscarPorId(p.id)).rejects.toMatchObject({ statusCode: 404 })
     const [[linha]] = await pool.query<RowDataPacket[]>('SELECT status FROM projetos WHERE id = ?', [p.id])
-    expect(linha!.status).toBe('excluido') // exclusão lógica
+    expect(linha!.status).toBe('excluido')
     await expect(svc.excluir(p.id)).rejects.toMatchObject({ statusCode: 404 })
   })
 

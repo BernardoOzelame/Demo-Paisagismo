@@ -7,7 +7,6 @@ import { formaLabel, formatCpfCnpj, formatEndereco } from '@/lib/pedidoStatus'
 import { EMPRESA } from '@/lib/empresa'
 import api from '@/services/api'
 
-// Margens de página A4 e cores fiéis na impressão.
 const ESTILO_IMPRESSAO = `
 @page { size: A4; margin: 15mm; }
 @media print {
@@ -26,10 +25,6 @@ function Campo({ rotulo, children }) {
   )
 }
 
-/**
- * Impressão do orçamento. Fica fora do AppLayout (sem menu lateral),
- * por isso tem seu próprio contêiner de rolagem: html/body usam overflow hidden.
- */
 export default function ImprimirOrcamento() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -76,7 +71,6 @@ export default function ImprimirOrcamento() {
       </div>
 
       <div className="max-w-4xl mx-auto my-6 bg-white text-gray-900 shadow-sm border border-border rounded-lg p-10 print:m-0 print:p-0 print:shadow-none print:border-0 print:rounded-none print:max-w-none">
-        {/* Cabeçalho da empresa */}
         <div className="flex items-start justify-between gap-6 border-b-2 border-gray-800 pb-4">
           <div>
             <h1 className="text-xl font-bold">{EMPRESA.nome}</h1>
@@ -94,7 +88,6 @@ export default function ImprimirOrcamento() {
           </div>
         </div>
 
-        {/* Cliente */}
         <div className="mt-6">
           <p className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-2">Cliente</p>
           <div className="grid grid-cols-2 gap-x-6 gap-y-2">
@@ -108,7 +101,6 @@ export default function ImprimirOrcamento() {
           </div>
         </div>
 
-        {/* Itens */}
         <table className="w-full text-sm border-collapse mt-8">
           <colgroup>
             <col style={{ width: '46%' }} />
@@ -139,7 +131,6 @@ export default function ImprimirOrcamento() {
           </tbody>
         </table>
 
-        {/* Totais */}
         <div className="flex justify-end mt-4">
           <div className="w-64 text-sm space-y-1">
             <div className="flex justify-between">
@@ -161,7 +152,6 @@ export default function ImprimirOrcamento() {
           </div>
         </div>
 
-        {/* Condição de pagamento */}
         <div className="mt-8">
           <p className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-1">Condição de pagamento</p>
           <p className="text-sm">

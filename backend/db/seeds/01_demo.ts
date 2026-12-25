@@ -4,20 +4,6 @@ import bcrypt from 'bcryptjs'
 import { type RegraRecorrencia, vencimentosDevidos } from '../../src/modules/recorrencias/calendario'
 import { hojeNoFuso } from '../../src/utils/datas'
 
-/**
- * Dados 100% fictícios para demonstração.
- * - E-mails usam example.com (domínio reservado pela RFC 2606).
- * - Telefones usam o prefixo 0000, que não existe.
- * - Documentos são números de exemplo amplamente usados em documentação.
- *
- * As datas são relativas ao dia em que o seed roda, para a demo sempre ter
- * contas vencidas, a vencer e pagas.
- *
- * Das recorrências, o seed só cria o histórico já pago (ciclos com mais de 10
- * dias), usando o mesmo calendário do motor. Os ciclos recentes ficam para o
- * próprio motor gerar quando a API sobe, como aconteceria em produção.
- */
-
 export const USUARIO_DEMO = { email: 'demo@paisagismo.dev', senha: 'demo1234' }
 
 function dataRelativa(dias: number): string {
@@ -32,8 +18,6 @@ function primeiroDiaDoMes(mesesAtras: number): string {
 }
 
 export async function seed(knex: Knex): Promise<void> {
-  // Notificações não têm FK para as tabelas de negócio; o scanner recria as
-  // que valem quando a API sobe.
   await knex('notificacoesLeituras').del()
   await knex('notificacoes').del()
   // Ordem inversa das FKs
@@ -41,31 +25,28 @@ export async function seed(knex: Knex): Promise<void> {
   await knex('contasReceberRecebimentos').del()
   await knex('contasReceber').del()
   await knex('anexos').del()
-  // Movimentações e contas referenciam pedidos; pedidos referenciam orçamentos
   await knex('movimentacoesEstoque').del()
   await knex('itensPedido').del()
   await knex('pedidos').del()
   await knex('itensOrcamento').del()
   await knex('orcamentos').del()
-  await knex('projetos').del() // depois de contasReceber, anexos e clientesProjetos
+  await knex('projetos').del()
   await knex('produtos').whereNotNull('idProdutoMaster').del()
   await knex('produtos').del()
   await knex('contasPagar').del()
   await knex('contasPagarRecorrencias').del()
-  await knex('categorias').whereNotNull('idPai').del() // filhas antes das raízes (FK idPai)
+  await knex('categorias').whereNotNull('idPai').del()
   await knex('categorias').del()
   await knex('enderecos').del()
   await knex('clientes').del()
-  await knex('auditoria').del() // FK para usuarios
+  await knex('auditoria').del()
   await knex('usuarios').del()
 
   await knex('usuarios').insert([
     { nome: 'Usuário Demo', email: USUARIO_DEMO.email, senha: await bcrypt.hash(USUARIO_DEMO.senha, 10) },
-    // Senha aleatória: este usuário existe só para popular a listagem
     { nome: 'Marina Exemplo', email: 'marina@example.com', senha: await bcrypt.hash(crypto.randomUUID(), 10), status: 'inativo' },
   ])
 
-  // Árvore de 2 níveis: raiz -> subcategorias
   const arvoreCategorias: Record<string, string[]> = {
     'Despesas fixas': ['Aluguel', 'Energia elétrica', 'Água', 'Internet e telefone', 'Impostos e taxas'],
     'Despesas operacionais': ['Combustível', 'Fornecedores', 'Manutenção de equipamentos', 'Serviços terceirizados'],
@@ -82,7 +63,6 @@ export async function seed(knex: Knex): Promise<void> {
     (await knex('categorias').select('id', 'nome')).map((c: { id: number; nome: string }) => [c.nome, c.id]),
   ) as Record<string, number>
 
-  // Produtos: [nome, código, categoria, unidade, custo, venda, saldo, mínimo, nome científico]
   type LinhaProduto = [string, string, string, string, number, number, number, number, string | null]
   const produtos: LinhaProduto[] = [
     ['Ipê-amarelo (muda 1,5 m)', 'MUD-001', 'Ornamentais', 'UN', 38, 79.9, 24, 10, 'Handroanthus albus'],
@@ -103,7 +83,6 @@ export async function seed(knex: Knex): Promise<void> {
   const idsProduto: Record<string, number> = {}
   const idUsuarioSeed = (await knex('usuarios').where({ email: USUARIO_DEMO.email }).first('id')).id as number
   for (const [nome, codigo, categoria, unidadeMedida, precoCusto, precoVenda, saldo, quantidadeMin, nomeCientifico] of produtos) {
-    // Histórico: entrada inicial maior e uma saída, terminando no saldo atual
     const inicial = saldo + Math.max(2, Math.round(saldo * 0.25))
     const saida = inicial - saldo
     const [id] = await knex('produtos').insert({
@@ -116,7 +95,6 @@ export async function seed(knex: Knex): Promise<void> {
       { idProduto: id, tipo: 'saida', quantidade: -saida, saldoAnterior: inicial, saldoApos: saldo, motivo: 'Uso em obra', idUsuario: idUsuarioSeed, created_at: `${dataRelativa(-7)} 15:30:00` },
     ])
   }
-  // Produto com variações: o pai não tem saldo próprio
   const [idVaso] = await knex('produtos').insert({
     nome: 'Vaso de cerâmica esmaltada', codigo: 'VAS-001', idCategoria: idsCategoria['Vasos e acessórios'],
     unidadeMedida: 'UN', precoCusto: 0, precoVenda: 0, quantidade: 0, descricao: 'Disponível em três tamanhos.',
@@ -132,7 +110,6 @@ export async function seed(knex: Knex): Promise<void> {
       motivo: 'Estoque inicial', idUsuario: idUsuarioSeed, created_at: `${dataRelativa(-20)} 10:00:00`,
     })
   }
-  // Produto que não controla estoque (serviço vendido como item)
   await knex('produtos').insert({
     nome: 'Mão de obra: plantio (hora)', codigo: 'SRV-001', idCategoria: idsCategoria['Manutenção de jardins'],
     unidadeMedida: 'UN', precoCusto: 0, precoVenda: 85, controlaEstoque: false,
@@ -163,7 +140,6 @@ export async function seed(knex: Knex): Promise<void> {
     })
   }
 
-  // Contas avulsas (sem recorrência)
   await knex('contasPagar').insert([
     { descricao: 'Mudas de grama esmeralda (fornecedor demo)', valor: 1250.0, dataVencimento: dataRelativa(-12), status: 'pago', dataPagamento: dataRelativa(-13), idCategoria: idsCategoria['Fornecedores'] },
     { descricao: 'Substrato e adubo orgânico', valor: 480.9, dataVencimento: dataRelativa(-5), status: 'pendente', idCategoria: idsCategoria['Fornecedores'], observacao: 'Conta em atraso para demonstrar o status calculado.' },
@@ -180,7 +156,6 @@ export async function seed(knex: Knex): Promise<void> {
     { descricao: 'Licenciamento do veículo', valor: 165.0, frequencia: 'anual', diaVencimento: 15, mesVencimento: 3, diasAntecedencia: 30, dataInicio: primeiroDiaDoMes(12), idCategoria: idsCategoria['Impostos e taxas'] },
   ])
 
-  // Histórico pago das recorrências
   const hoje = hojeNoFuso(process.env.APP_TIMEZONE ?? 'America/Sao_Paulo')
   const limitePago = dataRelativa(-10)
   const recorrencias = (await knex('contasPagarRecorrencias').select('*')) as (RegraRecorrencia & {
@@ -217,7 +192,6 @@ export async function seed(knex: Knex): Promise<void> {
 
   const [idUsuarioDemo] = (await knex('usuarios').where({ email: USUARIO_DEMO.email }).pluck('id')) as number[]
 
-  // Alguns eventos fictícios de auditoria (a trilha real começa quando a API sobe)
   const primeiroCliente = (await knex('clientes').orderBy('id').first('id', 'nome')) as { id: number; nome: string }
   const antigo = (dias: number) => knex.raw('NOW() - INTERVAL ? DAY', [dias])
   await knex('auditoria').insert([
@@ -230,7 +204,6 @@ export async function seed(knex: Knex): Promise<void> {
       detalhes: JSON.stringify({ email: 'alguem@example.com' }), ip: '198.51.100.7', userAgent: 'curl/8.0', criadoEm: antigo(1) },
   ])
 
-  // Contas a receber: cobrem todos os status, inclusive recebimento parcial
   const servico = idsCategoria['Manutenção de jardins']
   const projeto = idsCategoria['Projeto paisagístico']
   const receber = async (
@@ -274,8 +247,6 @@ export async function seed(knex: Knex): Promise<void> {
   await receber({ descricao: 'Venda avulsa de mudas no balcão', valor: 145.5, dataVencimento: dataRelativa(2), idCategoria: idsCategoria['Ornamentais'] })
   await receber({ descricao: 'Orçamento recusado pelo cliente', valor: 900, dataVencimento: dataRelativa(-1), idCliente: idsCliente[5], idCategoria: servico, status: 'cancelado' })
 
-  // Projetos: vinculados a clientes do seed e a contas a receber, para o card
-  // financeiro mostrar recebido, a receber e atrasado de verdade.
   const projetos: {
     projeto: Record<string, unknown>
     clientes: number[]
@@ -328,12 +299,6 @@ export async function seed(knex: Knex): Promise<void> {
   await semearOrcamentosEPedidos(knex, { idsCliente, idUsuario: idUsuarioDemo! })
 }
 
-/**
- * Orçamentos e pedidos passam pelos mesmos serviços da API: preço do
- * cadastro, baixa de estoque com movimentação (saldo = soma), parcelas como
- * contas a receber, recebimentos e cancelamento com devolução. Só a data do
- * documento é ajustada depois, para a demo ter histórico.
- */
 async function semearOrcamentosEPedidos(knex: Knex, { idsCliente, idUsuario }: { idsCliente: number[]; idUsuario: number }) {
   const { pool } = await import('../../src/config/db.js')
   const Orcamentos = await import('../../src/modules/orcamentos/orcamentos.service.js')
@@ -357,32 +322,27 @@ async function semearOrcamentosEPedidos(knex: Knex, { idsCliente, idUsuario }: {
       descontoTipo: 'valor', descontoValor: 0, observacao: null, ...dados,
     } as Parameters<typeof Pedidos.criar>[0], idUsuario)
 
-    // Rascunho em elaboração
     await orcamento({
       idCliente: cliente(0), validade: dataRelativa(20), formaPagamento: 'pix', numeroParcelas: 1,
       itens: [item('MUD-003', 12), item('INS-001', 20), item('SRV-001', 4, 'Plantio no canteiro da entrada')],
       observacao: 'Canteiro de lavandas na entrada da casa.',
     })
-    // Enviado e com validade vencida
     const vencido = await orcamento({
       idCliente: cliente(1), status: 'enviado', validade: dataRelativa(-3),
       itens: [item('FRU-001', 1), item('FRU-002', 2), item('INS-003', 3)], formaPagamento: 'cartao', numeroParcelas: 2,
     })
     await datar('orcamentos', vencido.id, -18)
-    // Recusado pelo cliente
     const recusado = await orcamento({
       idCliente: cliente(5), status: 'enviado', itens: [item('GRA-002', 40), item('SRV-001', 6)],
     })
     await Orcamentos.atualizarStatus(recusado.id, 'cancelado')
     await datar('orcamentos', recusado.id, -25)
-    // Aprovado aguardando conversão
     await orcamento({
       idCliente: cliente(3), status: 'aprovado', validade: dataRelativa(10), descontoTipo: 'percentual', descontoValor: 5,
       itens: [item('MUD-002', 2), item('VAS-001-M', 2), item('SUC-001', 6)], formaPagamento: 'boleto', numeroParcelas: 3,
       observacao: 'Decoração da área externa do restaurante.',
     })
 
-    // Convertido em pedido parcelado em 3x, com a 1ª parcela recebida
     const convertido = await orcamento({
       idCliente: cliente(2), status: 'aprovado', validade: dataRelativa(5), descontoTipo: 'valor', descontoValor: 50,
       itens: [item('GRA-001', 80), item('MUD-001', 4), item('INS-004', 6)], formaPagamento: 'boleto', numeroParcelas: 3,
@@ -395,14 +355,12 @@ async function semearOrcamentosEPedidos(knex: Knex, { idsCliente, idUsuario }: {
     await datar('pedidos', doOrcamento.id, -35)
     await Contas.receber(doOrcamento.parcelas[0]!.id, { forma: 'boleto', dataRecebimento: dataRelativa(-29) }, idUsuario)
 
-    // À vista, recebido na hora: aparece como atendido
     const avista = await pedido({
       idCliente: cliente(3), itens: [item('MUD-003', 6), item('VAS-001-P', 3)],
       pagamento: { forma: 'pix', vencimentos: [dataRelativa(-10)], receberAgora: true, observacao: null },
     })
     await datar('pedidos', avista.id, -10)
 
-    // Parcelado com a 1ª parcela vencida: pagamento atrasado
     const atrasado = await pedido({
       idCliente: cliente(4), descontoTipo: 'percentual', descontoValor: 10,
       itens: [item('FRU-002', 3), item('INS-003', 2)],
@@ -410,7 +368,6 @@ async function semearOrcamentosEPedidos(knex: Knex, { idsCliente, idUsuario }: {
     })
     await datar('pedidos', atrasado.id, -6)
 
-    // Em aberto: serviço ainda não iniciado
     const emAberto = await pedido({
       idCliente: cliente(1), itens: [item('SRV-001', 8), item('INS-002', 2.5)],
       pagamento: { forma: 'dinheiro', vencimentos: [dataRelativa(7)], receberAgora: false, observacao: null },
@@ -418,7 +375,6 @@ async function semearOrcamentosEPedidos(knex: Knex, { idsCliente, idUsuario }: {
     })
     await Pedidos.atualizarStatus(emAberto.id, 'emAberto')
 
-    // Cancelado: estoque devolvido e parcelas canceladas
     const cancelado = await pedido({
       idCliente: cliente(0), itens: [item('MUD-001', 2), item('VAS-001-G', 1)],
       pagamento: { forma: 'pix', vencimentos: [dataRelativa(-2)], receberAgora: false, observacao: null },

@@ -17,7 +17,6 @@ import {
 import * as PedidoService from '../pedidos/pedidos.service'
 import type { Converter, OrcamentoAtualizar, OrcamentoCriar, OrcamentoListar } from './orcamentos.schemas'
 
-/** "Vencido" é calculado: validade passada e ainda não convertido/recusado. */
 const VENCIDO = `(o.validade IS NOT NULL AND o.validade < ? AND o.status NOT IN ('convertido', 'cancelado'))`
 
 const BASE_ORCAMENTO = `
@@ -72,7 +71,7 @@ export async function listar(filtros: OrcamentoListar) {
     `${BASE_ORCAMENTO} WHERE ${clausula} ORDER BY o.data DESC, o.id DESC LIMIT ? OFFSET ?`,
     [dataHoje, ...params, limit, offset],
   )
-  // O MySQL devolve a condição como 0/1; no React, {0 && ...} desenha um "0" na tela
+  // MySQL devolve 0/1; sem Boolean() o React desenha um "0" na tela
   return {
     dados: dados.map(o => ({ ...o, vencido: Boolean(o.vencido) })),
     total: Number(contagem?.total ?? 0),
@@ -161,7 +160,6 @@ function bloquearConvertido(o: RowDataPacket, idPedido: number | null, acao: str
   }
 }
 
-/** Substitui itens e valores. Preços são relidos do cadastro. */
 export async function atualizar(id: number, dados: OrcamentoAtualizar) {
   await transacao(async conn => {
     const atual = await travar(conn, id)
@@ -189,20 +187,11 @@ export async function excluir(id: number) {
   await transacao(async conn => {
     const atual = await travar(conn, id)
     bloquearConvertido(atual, await idPedidoDo(conn, id), 'excluído')
-    await conn.query('DELETE FROM orcamentos WHERE id = ?', [id]) // itens em cascata
+    await conn.query('DELETE FROM orcamentos WHERE id = ?', [id])
   })
 }
 
-/**
- * Converte em pedido numa única transação: trava o orçamento, cria o pedido
- * com os dados ATUAIS dos produtos (preço, situação, estoque) e marca o
- * orçamento como convertido. Se qualquer passo falhar, nada fica gravado.
- *
- * O original marcava 'convertido' numa transação e criava o pedido em outra;
- * no meio do caminho, um segundo clique via status convertido sem pedido e
- * criava outro. Aqui o lock serializa as conversões e o UNIQUE de
- * pedidos.idOrcamento é a garantia final.
- */
+// O FOR UPDATE serializa conversões simultâneas; o UNIQUE de pedidos.idOrcamento é a garantia final
 export async function converter(id: number, dados: Converter, idUsuario?: number) {
   const idPedido = await transacao(async conn => {
     const o = await travar(conn, id)

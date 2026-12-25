@@ -6,12 +6,6 @@ import {
   type RepositorioGeracao,
 } from '../../src/modules/recorrencias/gerador'
 
-/**
- * Repositório em memória que reproduz o comportamento relevante do MySQL:
- * a chave única (idRecorrencia, dataVencimento). As operações são assíncronas
- * (com um "tick" no meio) para que execuções concorrentes se intercalem de
- * verdade, como aconteceria com o banco.
- */
 function repositorioEmMemoria() {
   const contas: (NovaContaRecorrente & { id: number; status: string })[] = []
   const tick = () => new Promise(resolve => setImmediate(resolve))
@@ -59,7 +53,7 @@ describe('execução repetida não duplica', () => {
     const primeira = await gerarContas(recs, '2026-12-24', repo)
     const segunda = await gerarContas(recs, '2026-12-24', repo)
 
-    expect(primeira.totalGeradas).toBe(3) // out, nov, dez
+    expect(primeira.totalGeradas).toBe(3)
     expect(segunda.totalGeradas).toBe(0)
     expect(contas.map(c => c.dataVencimento)).toEqual(['2026-10-10', '2026-11-10', '2026-12-10'])
   })
@@ -76,7 +70,6 @@ describe('execução repetida não duplica', () => {
 
     expect(contas).toHaveLength(3)
     expect(new Set(contas.map(c => c.dataVencimento)).size).toBe(3)
-    // Cada conta é reportada como gerada por exatamente uma das execuções
     expect(resultados.reduce((soma, r) => soma + r.totalGeradas, 0)).toBe(3)
   })
 
@@ -96,7 +89,6 @@ describe('execução dia a dia', () => {
     const { repo, contas } = repositorioEmMemoria()
     const recs = [recorrencia({ diaVencimento: 31, dataInicio: '2027-01-01' })]
 
-    // Simula o cron diário de 01/01 a 30/04/2027
     for (let d = new Date(Date.UTC(2027, 0, 1)); d <= new Date(Date.UTC(2027, 3, 30)); d.setUTCDate(d.getUTCDate() + 1)) {
       await gerarContas(recs, d.toISOString().slice(0, 10), repo)
     }

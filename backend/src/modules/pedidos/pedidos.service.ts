@@ -21,10 +21,6 @@ export const hoje = () => hojeNoFuso(env().APP_TIMEZONE)
 interface ErroMysql { code?: string }
 const codigoErro = (err: unknown) => (err as ErroMysql)?.code
 
-/**
- * Executa em transação e traduz o deadlock (raro, mas possível com muitos
- * pedidos simultâneos) numa mensagem que o usuário entende.
- */
 export async function transacao<T>(fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
   try {
     return await emTransacao(fn)
@@ -35,8 +31,6 @@ export async function transacao<T>(fn: (conn: PoolConnection) => Promise<T>): Pr
     throw err
   }
 }
-
-// ─── Itens (compartilhado com orçamentos) ─────────────────────────────────
 
 export interface ItemPrecificado {
   idProduto: number
@@ -49,11 +43,6 @@ export interface ItemPrecificado {
   controlaEstoque: boolean
 }
 
-/**
- * Lê os produtos e monta as linhas com o preço ATUAL do cadastro. O cliente
- * só informa produto e quantidade: no original o preço unitário vinha do
- * navegador e era gravado sem conferência.
- */
 export async function precificarItens(conn: PoolConnection | typeof pool, itens: ItemEntrada[]): Promise<ItemPrecificado[]> {
   const ids = [...new Set(itens.map(i => i.idProduto))]
   const [produtos] = await conn.query<RowDataPacket[]>(
@@ -100,35 +89,24 @@ export async function garantirClienteValido(conn: PoolConnection | typeof pool, 
   if (!cliente) throw new AppError('Cliente não encontrado.', 404)
 }
 
-/** Endereço principal do cliente, para a impressão. */
 export const SQL_ENDERECO = `
   LEFT JOIN enderecos e ON e.id = (
     SELECT e2.id FROM enderecos e2
      WHERE e2.idCliente = cli.id AND e2.status = 'ativo'
      ORDER BY e2.principal DESC, e2.id ASC LIMIT 1)`
 
-/** Contato do cliente (o nome já vem nas consultas-base). */
 export const CAMPOS_CLIENTE = `
   cli.cpfcnpj AS clienteCpfCnpj, cli.telefone AS clienteTelefone,
   cli.whatsapp AS clienteWhatsapp, cli.email AS clienteEmail,
   e.logradouro, e.numero, e.complemento, e.bairro, e.cidade, e.uf, e.cep`
 
-/** Agrupa as colunas do endereço num objeto (ou null). */
 export function extrairEndereco<T extends RowDataPacket>(linha: T) {
   const { logradouro, numero, complemento, bairro, cidade, uf, cep, ...resto } = linha
   const clienteEndereco = logradouro || cidade ? { logradouro, numero, complemento, bairro, cidade, uf, cep } : null
   return { ...resto, clienteEndereco }
 }
 
-// ─── Consultas ────────────────────────────────────────────────────────────
-
-/**
- * - `status`: o gravado, exceto que vira 'atendido' sozinho quando todas as
- *   parcelas foram recebidas (como no original), e volta se um recebimento
- *   for estornado. Calcular na consulta evita mexer no fluxo de recebimento.
- * - `statusPagamento`: sempre calculado a partir das parcelas.
- * O `?` é a data de hoje (para "atrasado").
- */
+// O ? é a data de hoje no fuso da aplicação (não trocar por CURDATE(), que usa o fuso do banco)
 export const BASE_PEDIDO = `
   SELECT p.id, p.idCliente, p.idOrcamento, p.data, p.subtotal, p.descontoTipo, p.descontoValor,
          p.desconto, p.total, p.formaPagamento, p.observacao, p.dataCancelamento, p.idUsuario,
@@ -231,8 +209,6 @@ export async function buscarPorId(id: number) {
   }
 }
 
-// ─── Criação ──────────────────────────────────────────────────────────────
-
 export interface DadosPedido {
   idCliente: number
   data?: string | null
@@ -243,13 +219,7 @@ export interface DadosPedido {
   pagamento: Pagamento
 }
 
-/**
- * Cria o pedido dentro de uma transação aberta (usada também pela conversão
- * de orçamento). Ordem importa para não haver deadlock entre pedidos
- * simultâneos: as saídas de estoque (que travam os produtos FOR UPDATE, em
- * ordem de id) vêm antes dos INSERTs de itens, cujas FKs pegariam travas
- * compartilhadas nos mesmos produtos.
- */
+// Baixa de estoque (FOR UPDATE) antes dos INSERTs de itens, para evitar deadlock entre pedidos simultâneos
 export async function criarNaTransacao(
   conn: PoolConnection,
   dados: DadosPedido,
@@ -295,7 +265,6 @@ export async function criarNaTransacao(
     throw err
   }
 
-  // Baixa de estoque: só produtos que controlam estoque
   const comEstoque = agruparPorProduto(itens.filter(i => i.controlaEstoque))
   for (const { idProduto, quantidade } of comEstoque) {
     await movimentarNaTransacao(conn, idProduto, 'saida', quantidade, {
@@ -307,7 +276,6 @@ export async function criarNaTransacao(
 
   await inserirItens(conn, 'itensPedido', 'idPedido', idPedido, itens)
 
-  // Parcelas = contas a receber do pedido
   for (const parcela of planejarParcelas(idPedido, totais.total, pagamento.vencimentos)) {
     const [r] = await conn.query<ResultSetHeader>('INSERT INTO contasReceber SET ?', [{
       descricao: parcela.descricao,
@@ -338,13 +306,9 @@ export async function criar(dados: PedidoCriar, idUsuario?: number) {
   return buscarPorId(id)
 }
 
-// ─── Status e cancelamento ────────────────────────────────────────────────
-
 export async function atualizarStatus(id: number, status: 'emAberto' | 'aguardandoPagamento' | 'atendido') {
   const atual = await buscarPorId(id)
   if (atual.statusGravado === 'cancelado') throw new AppError('Pedido cancelado não pode mudar de situação.')
-  // Com todas as parcelas recebidas o pedido é "atendido" por cálculo; gravar
-  // outra situação não teria efeito visível, então é recusado.
   if (atual.status === 'atendido' && atual.statusGravado !== 'atendido' && status !== 'atendido') {
     throw new AppError('Todas as parcelas foram recebidas: o pedido está atendido. Estorne um recebimento para mudar a situação.')
   }
@@ -356,13 +320,6 @@ export async function atualizarStatus(id: number, status: 'emAberto' | 'aguardan
   return buscarPorId(id)
 }
 
-/**
- * Cancela o pedido: devolve o estoque que ELE baixou (pela soma das
- * movimentações com idPedido, não pela regra atual do produto) e cancela as
- * parcelas. Com dinheiro recebido, recusa: o original cancelava assim mesmo
- * e só anotava o valor na observação, deixando a receita "sumir".
- * A linha do pedido fica travada: cancelar duas vezes não devolve duas vezes.
- */
 export async function cancelar(id: number, idUsuario?: number) {
   await transacao(async conn => {
     const [[pedido]] = await conn.query<RowDataPacket[]>('SELECT id, status FROM pedidos WHERE id = ? FOR UPDATE', [id])

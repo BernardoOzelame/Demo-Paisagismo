@@ -2,7 +2,6 @@ import path from 'node:path'
 import knex, { type Knex } from 'knex'
 import { dbEnv, opcoesSegurancaDb } from '../src/config/env'
 
-// Em desenvolvimento (tsx) os arquivos são .ts; depois do build, .js.
 const extensao = path.extname(__filename)
 
 export function criarKnex(): Knex {

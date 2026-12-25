@@ -17,7 +17,6 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { formatCurrency, formatNumber, formatQuantity } from '@/lib/utils'
 import api from '@/services/api'
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 const STATUS_BADGE = {
   ativo: { label: 'Ativo', variant: 'default' },
   inativo: { label: 'Inativo', variant: 'destructive' },
@@ -28,7 +27,6 @@ const SITUACAO_COR = {
   critico: 'text-amber-600',
 }
 
-/** Margem sobre o preço de venda, em %. Null quando não dá para calcular. */
 function calcularMargem(p) {
   if (!(p.precoCusto > 0) || !(p.precoVenda > 0)) return null
   return ((p.precoVenda - p.precoCusto) / p.precoVenda) * 100
@@ -49,7 +47,6 @@ function FilterChip({ active, onClick, children }) {
   )
 }
 
-// ─── Colunas ──────────────────────────────────────────────────────────────────
 const COL_WIDTHS = [50, 265, 150, 120, 120, 100, 120, 110, 56, 50]
 const COL_HEADERS = ['', 'Produto', 'Código', 'Custo', 'Venda', 'Margem', 'Estoque', 'Status', '', '']
 
@@ -65,7 +62,6 @@ function RowSkeleton() {
   )
 }
 
-// Células comuns a produto e variação (código até status).
 function CelulasValores({ p }) {
   const margem = calcularMargem(p)
   const status = STATUS_BADGE[p.status] ?? { label: p.status ?? '—', variant: 'secondary' }
@@ -105,7 +101,6 @@ function CelulasValores({ p }) {
   )
 }
 
-// ─── Página ───────────────────────────────────────────────────────────────────
 export default function Produtos() {
   const navigate = useNavigate()
   const toast = useToast()
@@ -114,16 +109,13 @@ export default function Produtos() {
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [busca, setBusca] = useState('')
-  // O card de estoque do dashboard abre ?status=ativo&vendaveis=1&situacaoEstoque=zerado,critico
   const [searchParams] = useSearchParams()
   const situacaoInicial = searchParams.get('situacaoEstoque') || ''
   const vendaveisInicial = searchParams.get('vendaveis') === '1'
   const [filtroStatus, setFiltroStatus] = useState(searchParams.has('status') ? searchParams.get('status') : 'ativo')
   const [filtroSituacao, setFiltroSituacao] = useState(situacaoInicial)
-  // Variações como linhas próprias (sem o produto pai, que só agrupa)
   const [filtroVendaveis, setFiltroVendaveis] = useState(vendaveisInicial)
   const [showFilters, setShowFilters] = useState(Boolean(situacaoInicial || vendaveisInicial || searchParams.has('status')))
-  // Variações carregadas sob demanda ao expandir um produto pai: { [idPai]: [] | 'carregando' }
   const [variacoes, setVariacoes] = useState({})
   const [expandidos, setExpandidos] = useState({})
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -134,7 +126,6 @@ export default function Produtos() {
   const LIMIT = 20
   const buscaD = useDebounce(busca, 400)
 
-  // A listagem padrão traz só produtos simples e pais; as variações vêm à parte.
   const carregar = useCallback(async () => {
     setLoading(true)
     try {
@@ -226,7 +217,6 @@ export default function Produtos() {
       title: 'Ações',
       items: [
         { label: 'Editar', icon: Pencil, onSelect: () => navigate(`/produtos/${p.id}/editar`) },
-        // Pais são só agrupadores: o backend recusa duplicá-los.
         ...(!ehPai ? [{ label: 'Duplicar', icon: Copy, onSelect: () => { setDuplicarComEstoque(false); setDuplicateTarget(p) } }] : []),
         { label: 'Excluir', icon: Trash2, variant: 'destructive', onSelect: () => setDeleteTarget(p) },
       ],
@@ -238,7 +228,6 @@ export default function Produtos() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
 
-      {/* Header */}
       <div className="flex items-center justify-between px-6 py-5 border-b border-border" style={{ height: '79px' }}>
         <div>
           <h1 className="text-lg font-semibold leading-none">Produtos</h1>
@@ -258,7 +247,6 @@ export default function Produtos() {
         </div>
       </div>
 
-      {/* Filtros */}
       <div className={`flex items-center px-6 py-5 bg-card/50 ${!showFilters ? 'border-b border-border' : ''}`}>
         <div className="relative flex-1 max-w-sm pr-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -330,7 +318,6 @@ export default function Produtos() {
         </div>
       )}
 
-      {/* Tabela */}
       <div className="flex-1 min-h-0 overflow-auto px-6 pb-4 mt-4">
         <table className="listing-table text-sm border-collapse" style={{ minWidth: COL_WIDTHS.reduce((a, b) => a + b, 0) + 'px', width: '100%', tableLayout: 'fixed' }}>
           <colgroup>

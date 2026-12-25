@@ -27,7 +27,6 @@ const UNIDADES = [
   { value: 'Saco', label: 'Saco' },
 ]
 
-// O Radix Select não aceita item com valor vazio.
 const SEM_PAI = 'sem-pai'
 
 export default function NovoProduto() {
@@ -42,11 +41,10 @@ export default function NovoProduto() {
   const [buscandoImagem, setBuscandoImagem] = useState(false)
   const [anexandoImagem, setAnexandoImagem] = useState(false)
   const [errors, setErrors] = useState({})
-  const [produtosPai, setProdutosPai] = useState([]) // opções para "Produto pai"
+  const [produtosPai, setProdutosPai] = useState([])
   const [isPai, setIsPai] = useState(false)
-  const [paiAtual, setPaiAtual] = useState(null) // { id, nome } do pai carregado na edição
+  const [paiAtual, setPaiAtual] = useState(null)
 
-  // Campos
   const [nome, setNome] = useState('')
   const [nomeCientifico, setNomeCientifico] = useState('')
   const [codigo, setCodigo] = useState('')
@@ -58,7 +56,7 @@ export default function NovoProduto() {
   const [precoVenda, setPrecoVenda] = useState('')
   const [controlaEstoque, setControlaEstoque] = useState(true)
   const [status, setStatus] = useState('ativo')
-  const [qtdInicial, setQtdInicial] = useState('') // só na criação
+  const [qtdInicial, setQtdInicial] = useState('')
   const [qtdMin, setQtdMin] = useState('')
   const [qtdMax, setQtdMax] = useState('')
 
@@ -67,14 +65,12 @@ export default function NovoProduto() {
   const [anexosRefreshKey, setAnexosRefreshKey] = useState(0)
   const anexosRef = useRef(null)
 
-  // Candidatos a produto pai: a listagem padrão já traz só produtos de topo.
   useEffect(() => {
     api.get('/produtos', { params: { limit: 200, status: 'ativo' } })
       .then(r => setProdutosPai(r.data.dados ?? []))
       .catch(() => setProdutosPai([]))
   }, [])
 
-  // Carrega dados para edição
   useEffect(() => {
     if (!isEdit) return
     api.get(`/produtos/${id}`)
@@ -100,7 +96,6 @@ export default function NovoProduto() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  // O pai atual pode estar inativo (fora da lista); mantém ele como opção.
   const opcoesPai = produtosPai.filter(p => p.id !== Number(id))
   if (paiAtual && !opcoesPai.some(p => p.id === paiAtual.id)) {
     opcoesPai.unshift({ id: paiAtual.id, nome: paiAtual.nome ?? `Produto #${paiAtual.id}` })
@@ -127,7 +122,6 @@ export default function NovoProduto() {
       unidadeMedida,
       status,
     }
-    // Num pai, preço e estoque ficam nas variações; não mexemos nesses campos.
     if (!isPai) {
       Object.assign(payload, {
         precoCusto: Number(precoCusto) || 0,
@@ -166,9 +160,7 @@ export default function NovoProduto() {
         const { data } = await api.post('/produtos', payload)
         let falhas = await enviarAnexosPendentes(data.id)
 
-        // Imagem da Wikipédia escolhida antes de salvar. Vai depois dos anexos
-        // manuais de propósito: a miniatura é a primeira imagem anexada, então
-        // uma foto enviada pelo usuário tem prioridade sobre a da Wikipédia.
+        // Depois dos anexos manuais de propósito: a miniatura é a primeira imagem anexada.
         if (imagemWikiPendente) {
           try {
             await enviarImagemWiki(data.id, imagemWikiPendente)
@@ -241,7 +233,6 @@ export default function NovoProduto() {
     }
   }
 
-  // Recebe o id porque, na criação, ele só existe depois do POST.
   async function enviarImagemWiki(produtoId, dados) {
     await api.post(`/produtos/${produtoId}/imagem-wikipedia`, {
       nomeCientifico: dados.nomeCientifico,
@@ -252,7 +243,6 @@ export default function NovoProduto() {
   async function usarImagemWikipedia() {
     if (!imagemPreview?.imageUrl) return
 
-    // Criação: ainda não há id; guarda e anexa depois do POST.
     if (!isEdit) {
       setImagemWikiPendente(imagemPreview)
       setImagemPreview(null)
@@ -354,7 +344,6 @@ export default function NovoProduto() {
 
       <div className="max-w-6xl mx-auto px-6 py-6 grid grid-cols-3 gap-5">
         <div className="col-span-2 space-y-5">
-          {/* Identificação */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -462,7 +451,6 @@ export default function NovoProduto() {
             </CardContent>
           </Card>
 
-          {/* Imagem da Wikipédia escolhida antes de o produto existir. */}
           {imagemWikiPendente && (
             <div className="flex items-center gap-3 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2.5">
               <div className="h-10 w-10 rounded-md overflow-hidden border border-brand-200 bg-white shrink-0">
@@ -503,7 +491,6 @@ export default function NovoProduto() {
             onBuscarImagemWikipedia={buscarImagemWikipedia}
           />
 
-          {/* Estoque */}
           {!isPai && (
             <Card>
               <CardHeader>
@@ -562,7 +549,6 @@ export default function NovoProduto() {
           )}
         </div>
 
-        {/* Lateral: preços */}
         <div className="space-y-5">
           {!isPai && (
             <Card>

@@ -1,8 +1,3 @@
-/**
- * CLI mínima de banco: `latest`, `rollback` ou `seed`.
- * Usa a API programática do Knex para funcionar igual com tsx (dev) e com o
- * JavaScript compilado (produção/Docker), sem depender de ts-node.
- */
 import { criarKnex } from './knex'
 
 async function main() {

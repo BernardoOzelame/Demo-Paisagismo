@@ -21,7 +21,6 @@ export function ProdutoCellImagem({ idAnexoImagem }) {
           <>
             <img src={src} alt="" className="w-full h-full object-cover" />
 
-            {/* overlay da lupa */}
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); setFullscreen(true) }}
@@ -37,7 +36,7 @@ export function ProdutoCellImagem({ idAnexoImagem }) {
               <div
                 className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-sm"
                 onClick={(e) => { e.stopPropagation(); e.preventDefault(); setFullscreen(false); setHover(false); }}
-                onMouseDown={(e) => { /* também previne click-through em alguns navegadores */ e.stopPropagation(); e.preventDefault(); setHover(false); }}
+                onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); setHover(false); }}
               >
                 <button
                   className="absolute top-4 right-4 text-white/80 hover:text-white"

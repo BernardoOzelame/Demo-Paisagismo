@@ -16,11 +16,6 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      {/* `print:hidden` + `data-print-hide`: um toast é feedback de tela e nunca
-          deve sair no papel. Sem isso, imprimir logo após uma ação ("Orçamento
-          criado!", por exemplo) capturava o aviso no meio do documento — as
-          telas de impressão disparam window.print() sozinhas, então o usuário
-          nem tinha como fechar o toast a tempo. */}
       <div
         data-print-hide
         aria-live="polite"

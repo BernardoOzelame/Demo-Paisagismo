@@ -27,7 +27,6 @@ export async function listar(filtros: {
     params.push(`%${busca}%`, `%${busca}%`)
     const digitos = busca.replace(/\D/g, '')
     if (digitos) {
-      // Busca por documento/telefone ignorando a máscara digitada
       termos.push(`${SO_DIGITOS('c.cpfcnpj')} LIKE ?`, `${SO_DIGITOS('c.telefone')} LIKE ?`, `${SO_DIGITOS('c.whatsapp')} LIKE ?`)
       params.push(`%${digitos}%`, `%${digitos}%`, `%${digitos}%`)
     }
@@ -108,8 +107,6 @@ export async function atualizar(id: number, dados: ClienteAtualizar) {
     }
 
     if (enderecos) {
-      // Endereços ausentes da lista são marcados como excluídos (soft delete);
-      // os enviados com id são atualizados e os sem id, inseridos.
       const idsMantidos = enderecos.flatMap(e => (e.id ? [e.id] : []))
       await conn.query(
         `UPDATE enderecos SET status = 'excluido', principal = 0
@@ -136,7 +133,6 @@ export async function atualizar(id: number, dados: ClienteAtualizar) {
   return buscarPorId(id)
 }
 
-/** Exclusão lógica: preserva o histórico. */
 export async function excluir(id: number) {
   await buscarPorId(id)
   await pool.query(`UPDATE clientes SET status = 'excluido' WHERE id = ?`, [id])

@@ -1,11 +1,6 @@
 import { z } from 'zod'
 import { AppError } from './AppError'
 
-/**
- * Valida a entrada com um schema Zod. Campos que não estão no schema são
- * descartados: isso fecha o "mass assignment" do original, em que req.body
- * ia direto para `INSERT ... SET ?`.
- */
 export function validar<T extends z.ZodType>(schema: T, dados: unknown): z.infer<T> {
   const resultado = schema.safeParse(dados)
   if (!resultado.success) {
@@ -23,7 +18,6 @@ export function idParam(valor: unknown): number {
   return id
 }
 
-/** String opcional: '' e undefined viram null; aplica trim. */
 export const textoOpcional = (max: number) =>
   z.preprocess(
     v => (typeof v === 'string' ? (v.trim() === '' ? null : v.trim()) : v),
@@ -35,7 +29,6 @@ export const textoObrigatorio = (max: number, rotulo: string) =>
 
 const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/
 
-/** Data de calendário 'YYYY-MM-DD' que existe de verdade (rejeita 2026-02-30). */
 export const dataIso = (rotulo = 'Data') =>
   z
     .string({ error: `${rotulo} é obrigatória.` })

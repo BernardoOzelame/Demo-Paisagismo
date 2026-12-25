@@ -13,7 +13,6 @@ const DatePicker = React.forwardRef(({ value, onChange, placeholder = "dd/mm/aaa
   const [inputValue, setInputValue] = React.useState("")
   const wrapRef = React.useRef(null)
 
-  // Converte valor ISO (YYYY-MM-DD) para objeto Date
   const parseDate = (val) => {
     if (!val) return null
     if (val instanceof Date) return val
@@ -23,17 +22,14 @@ const DatePicker = React.forwardRef(({ value, onChange, placeholder = "dd/mm/aaa
 
   const selectedDate = parseDate(value)
 
-  // Formato de exibição (DD/MM/YYYY)
   const displayValue = selectedDate
     ? format(selectedDate, "dd/MM/yyyy", { locale: ptBR })
     : ""
 
-  // Sincroniza inputValue quando value muda externamente
   React.useEffect(() => {
     setInputValue(displayValue)
   }, [displayValue])
 
-  // Fecha ao clicar fora
   React.useEffect(() => {
     const handler = (e) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target)) {
@@ -44,12 +40,10 @@ const DatePicker = React.forwardRef(({ value, onChange, placeholder = "dd/mm/aaa
     return () => document.removeEventListener("mousedown", handler)
   }, [])
 
-  // Manipula digitação manual
   const handleInputChange = (e) => {
     const val = e.target.value
     setInputValue(val)
 
-    // Tenta parsear formato DD/MM/YYYY
     if (val.length === 10 && val[2] === "/" && val[5] === "/") {
       const parsed = parse(val, "dd/MM/yyyy", new Date())
       if (isValid(parsed)) {
@@ -59,7 +53,6 @@ const DatePicker = React.forwardRef(({ value, onChange, placeholder = "dd/mm/aaa
     }
   }
 
-  // Manipula seleção no calendário
   const handleDateSelect = (date) => {
     if (date) {
       const iso = format(date, "yyyy-MM-dd")

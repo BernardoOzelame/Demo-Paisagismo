@@ -7,8 +7,7 @@ const dinheiro = (rotulo: string) => z.coerce
   .max(99_999_999.99, `${rotulo} muito alto.`)
   .transform(v => Math.round(v * 100) / 100)
 
-// Sem `status`, `valorRecebido` e `dataRecebimento`: só mudam pelos fluxos de
-// recebimento, estorno e cancelamento.
+// Sem status, valorRecebido e dataRecebimento: só mudam pelos fluxos próprios.
 const campos = {
   descricao: textoObrigatorio(250, 'Descrição'),
   valor: dinheiro('Valor'),
@@ -25,7 +24,6 @@ export const contaReceberAtualizarSchema = z.object(campos).partial()
 export const FORMAS_RECEBIMENTO = ['dinheiro', 'pix', 'cartao', 'boleto', 'transferencia', 'cheque'] as const
 
 export const recebimentoSchema = z.object({
-  // Ausente = receber o saldo em aberto inteiro
   valor: dinheiro('Valor recebido').optional(),
   dataRecebimento: dataIsoOpcional('Data de recebimento'),
   forma: z.enum(FORMAS_RECEBIMENTO, { error: `Forma inválida. Use: ${FORMAS_RECEBIMENTO.join(', ')}.` }),
@@ -34,8 +32,6 @@ export const recebimentoSchema = z.object({
 
 export const STATUS_CONTA_RECEBER = ['pendente', 'parcial', 'atrasado', 'recebido', 'cancelado'] as const
 
-// Filtro extra da listagem: 'emAberto' = pendente ou parcial, vencida ou não
-// (o card do dashboard usa com `dataFim` = hoje + 7 dias).
 export const FILTROS_STATUS_CONTA_RECEBER = [...STATUS_CONTA_RECEBER, 'emAberto'] as const
 
 export const contaReceberListarSchema = z.object({

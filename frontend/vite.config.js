@@ -9,7 +9,6 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    // Em dev, /api vai para o back-end local (sem CORS)
     proxy: {
       '/api': { target: process.env.VITE_PROXY_TARGET || 'http://localhost:3001', changeOrigin: true },
     },

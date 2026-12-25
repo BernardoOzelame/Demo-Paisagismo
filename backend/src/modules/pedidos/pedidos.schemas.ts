@@ -4,7 +4,7 @@ import { FORMAS_RECEBIMENTO } from '../contasReceber/contasReceber.schemas'
 
 export const FORMAS_PAGAMENTO = FORMAS_RECEBIMENTO
 
-// Sem preço: o preço unitário sai do cadastro do produto, no servidor.
+// Sem preço de propósito: o preço unitário sai do cadastro, no servidor
 export const itemSchema = z.object({
   idProduto: z.coerce.number({ error: 'Produto é obrigatório.' }).int().positive('Produto inválido.'),
   quantidade: z.coerce.number({ error: 'Quantidade é obrigatória.' })
@@ -31,11 +31,9 @@ export const formaSchema = z.enum(FORMAS_PAGAMENTO, { error: `Forma inválida. U
 
 export const pagamentoSchema = z.object({
   forma: formaSchema,
-  // Uma data = à vista; mais de uma = parcelado. O servidor divide o total.
   vencimentos: z.array(dataIso('Vencimento'), { error: 'Informe os vencimentos.' })
     .min(1, 'Informe ao menos um vencimento.')
     .max(60, 'No máximo 60 parcelas.'),
-  // Só para à vista: registra o recebimento junto com o pedido
   receberAgora: z.boolean().default(false),
   observacao: textoOpcional(500),
 }, { error: 'Informe a condição de pagamento.' })
@@ -52,7 +50,6 @@ export const pedidoCriarSchema = z.object({
 export const STATUS_PEDIDO = ['emAberto', 'aguardandoPagamento', 'atendido', 'cancelado'] as const
 export const STATUS_PAGAMENTO = ['pendente', 'parcial', 'pago', 'atrasado', 'cancelado'] as const
 
-// Cancelar tem rota própria (devolve estoque e cancela as parcelas)
 export const pedidoStatusSchema = z.object({
   status: z.enum(['emAberto', 'aguardandoPagamento', 'atendido'], {
     error: 'Status inválido. Use emAberto, aguardandoPagamento ou atendido (para cancelar, use a ação Cancelar).',

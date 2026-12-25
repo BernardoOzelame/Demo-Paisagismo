@@ -1,5 +1,3 @@
-// Dados da empresa exibidos no cabeçalho das impressões (orçamento e pedido).
-// Tudo fictício: é uma demonstração.
 export const EMPRESA = {
   nome: 'Paisagismo Demo',
   cnpj: '00.000.000/0000-00',

@@ -1,6 +1,5 @@
 import { AlertCircle, AlertTriangle, Info } from 'lucide-react'
 
-// ─── Estilo por severidade (sino e página) ────────────────────
 export const SEVERIDADE = {
   critico: { label: 'Crítico', icon: AlertCircle, cor: 'text-red-600', bg: 'bg-red-50', variant: 'destructive' },
   alerta: { label: 'Alerta', icon: AlertTriangle, cor: 'text-amber-600', bg: 'bg-amber-50', variant: 'warning' },
@@ -14,7 +13,6 @@ export const TIPOS = {
   estoqueBaixo: 'Estoque baixo',
 }
 
-/** Aceita ISO ou 'AAAA-MM-DD HH:mm:ss' (tratado como horário local). */
 function paraData(valor) {
   if (!valor) return null
   if (valor instanceof Date) return valor
@@ -23,7 +21,6 @@ function paraData(valor) {
   return Number.isNaN(data.getTime()) ? null : data
 }
 
-/** "agora", "há 5 min", "há 3h", "há 2d" ou a data, para itens antigos. */
 export function tempoRelativo(valor) {
   const data = paraData(valor)
   if (!data) return ''
@@ -37,7 +34,6 @@ export function tempoRelativo(valor) {
   return new Intl.DateTimeFormat('pt-BR').format(data)
 }
 
-/** Data e hora completas (para tooltip). */
 export function dataHora(valor) {
   const data = paraData(valor)
   if (!data) return ''

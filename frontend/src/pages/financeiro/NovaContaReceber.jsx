@@ -15,7 +15,6 @@ import { useToast } from '@/components/ui/toast'
 import { formatCurrency } from '@/lib/utils'
 import api from '@/services/api'
 
-// O Select (Radix) não aceita valor vazio; este marca "sem projeto"
 const SEM_PROJETO = 'nenhum'
 
 function mesclarProjetos(base, extras) {
@@ -29,7 +28,6 @@ export default function NovaContaReceber() {
   const toast = useToast()
   const isEdit = Boolean(id)
   const [searchParams] = useSearchParams()
-  // Vindo do detalhe de um projeto (?idProjeto=), a conta já nasce vinculada a ele
   const idProjetoInicial = isEdit ? null : (Number(searchParams.get('idProjeto')) || null)
 
   const [loading, setLoading] = useState(isEdit)
@@ -44,7 +42,6 @@ export default function NovaContaReceber() {
   const [cliente, setCliente] = useState(null)
   const [idProjeto, setIdProjeto] = useState(idProjetoInicial)
   const [projetos, setProjetos] = useState([])
-  // Com recebimentos registrados o backend trava o valor; a tela avisa antes
   const [valorRecebido, setValorRecebido] = useState(0)
 
   useEffect(() => {
@@ -58,7 +55,6 @@ export default function NovaContaReceber() {
         setIdCategoria(data.idCategoria ?? null)
         setCliente(data.idCliente ? { id: data.idCliente, nome: data.clienteNome } : null)
         setIdProjeto(data.idProjeto ?? null)
-        // Garante que o projeto vinculado apareça no select mesmo fora da primeira página
         if (data.idProjeto) setProjetos(prev => mesclarProjetos(prev, [{ id: data.idProjeto, nome: data.projetoNome }]))
         setValorRecebido(data.valorRecebido ?? 0)
       })
@@ -75,7 +71,6 @@ export default function NovaContaReceber() {
 
   useEffect(() => {
     if (!idProjetoInicial) return
-    // Sugere o cliente quando o projeto tem um único cliente vinculado
     api.get(`/projetos/${idProjetoInicial}`)
       .then(({ data }) => {
         setProjetos(prev => mesclarProjetos(prev, [{ id: data.id, nome: data.nome }]))

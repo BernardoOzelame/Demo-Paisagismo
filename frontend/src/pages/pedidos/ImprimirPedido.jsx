@@ -9,8 +9,6 @@ import {
 import { EMPRESA } from '@/lib/empresa'
 import api from '@/services/api'
 
-// Página fora do AppLayout: html/body têm overflow hidden, então a rolagem
-// fica num contêiner próprio, liberado na impressão.
 export default function ImprimirPedido() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -65,7 +63,6 @@ export default function ImprimirPedido() {
       </div>
 
       <div className="folha max-w-4xl mx-auto mb-10 bg-white border border-border rounded-lg shadow-sm px-10 py-8 text-sm text-neutral-900">
-        {/* Cabeçalho da empresa */}
         <div className="flex items-start justify-between gap-6 border-b-2 border-neutral-800 pb-4">
           <div>
             <p className="text-xl font-semibold">{EMPRESA.nome}</p>
@@ -82,7 +79,6 @@ export default function ImprimirPedido() {
           </div>
         </div>
 
-        {/* Cliente */}
         <div className="mt-5">
           <p className="text-[11px] uppercase tracking-widest text-neutral-500 mb-1.5">Cliente</p>
           <p className="font-semibold">{pedido.clienteNome}</p>
@@ -94,7 +90,6 @@ export default function ImprimirPedido() {
           </div>
         </div>
 
-        {/* Itens */}
         <table className="w-full border-collapse mt-6">
           <thead>
             <tr className="border-b-2 border-neutral-300 text-left text-xs text-neutral-600">
@@ -121,7 +116,6 @@ export default function ImprimirPedido() {
           </tbody>
         </table>
 
-        {/* Totais */}
         <div className="flex justify-end mt-3">
           <div className="w-64 space-y-1">
             <div className="flex justify-between">
@@ -143,7 +137,6 @@ export default function ImprimirPedido() {
           </div>
         </div>
 
-        {/* Pagamento */}
         <div className="mt-8">
           <p className="text-[11px] uppercase tracking-widest text-neutral-500 mb-1.5">Condição de pagamento</p>
           <p className="mb-2">{condicao} · {formaLabel(pedido.formaPagamento)}</p>

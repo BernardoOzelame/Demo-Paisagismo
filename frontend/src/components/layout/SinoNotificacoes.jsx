@@ -5,10 +5,8 @@ import { cn } from '@/lib/utils'
 import { SEVERIDADE, tempoRelativo, dataHora } from '@/lib/notificacoes'
 import { useNotificacoes } from '@/hooks/useNotificacoes'
 
-// Quantas notificações o painel mostra (as mais recentes, só ativas)
 const LIMITE_PAINEL = 10
 
-// ─── Item da lista ────────────────────────────────────────────
 function ItemNotificacao({ notificacao, onAbrir, onMarcarLida }) {
   const config = SEVERIDADE[notificacao.severidade] ?? SEVERIDADE.info
   const Icone = config.icon
@@ -71,13 +69,6 @@ function ItemNotificacao({ notificacao, onAbrir, onMarcarLida }) {
   )
 }
 
-// ─── Sino ─────────────────────────────────────────────────────
-/**
- * Sino de notificações com contador e painel das mais recentes.
- * Precisa estar dentro do NotificacoesProvider (montado no AppLayout).
- *
- * @param {'left'|'right'} [props.alinhamento] lado em que o painel abre
- */
 export default function SinoNotificacoes({ alinhamento = 'left', className }) {
   const [aberto, setAberto] = useState(false)
   const [itens, setItens] = useState([])
@@ -104,12 +95,10 @@ export default function SinoNotificacoes({ alinhamento = 'left', className }) {
     }
   }, [listar])
 
-  // Busca ao abrir e sempre que algo mudar (marcar lida, reavaliar...)
   useEffect(() => {
     if (aberto) carregarItens()
   }, [aberto, versao, carregarItens])
 
-  // Fecha ao clicar fora / apertar Esc
   useEffect(() => {
     if (!aberto) return
     const aoClicarFora = e => {
@@ -135,7 +124,7 @@ export default function SinoNotificacoes({ alinhamento = 'left', className }) {
 
   function marcarLida(notificacao) {
     marcarItemLocal(notificacao.id)
-    marcarComoLida(notificacao).catch(() => { /* o recarregamento corrige */ })
+    marcarComoLida(notificacao).catch(() => {})
   }
 
   function abrirNotificacao(notificacao) {
@@ -148,7 +137,7 @@ export default function SinoNotificacoes({ alinhamento = 'left', className }) {
 
   function marcarTodas() {
     setItens(prev => prev.map(n => ({ ...n, lida: true })))
-    marcarTodasComoLidas().catch(() => { /* o recarregamento corrige */ })
+    marcarTodasComoLidas().catch(() => {})
   }
 
   const contador = naoLidas > 99 ? '99+' : naoLidas
@@ -197,7 +186,6 @@ export default function SinoNotificacoes({ alinhamento = 'left', className }) {
             alinhamento === 'right' ? 'right-0' : 'left-0'
           )}
         >
-          {/* Cabeçalho */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <div>
               <p className="text-sm font-semibold leading-none">Notificações</p>
@@ -220,7 +208,6 @@ export default function SinoNotificacoes({ alinhamento = 'left', className }) {
             </div>
           </div>
 
-          {/* Lista */}
           <div className="max-h-[420px] overflow-y-auto">
             {itens.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-2 py-10 px-4 text-center">
@@ -252,7 +239,6 @@ export default function SinoNotificacoes({ alinhamento = 'left', className }) {
             )}
           </div>
 
-          {/* Rodapé */}
           <div className="border-t border-border px-4 py-2.5 text-center">
             <Link
               to="/notificacoes"

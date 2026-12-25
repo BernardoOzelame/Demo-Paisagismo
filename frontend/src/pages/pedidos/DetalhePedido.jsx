@@ -53,7 +53,6 @@ export default function DetalhePedido() {
   }
 
   async function cancelar() {
-    // O ConfirmDialog fecha sozinho após onConfirm; o erro vai para o toast
     try {
       const { data } = await api.patch(`/pedidos/${id}/cancelar`)
       setPedido(data)
@@ -77,8 +76,7 @@ export default function DetalhePedido() {
   const sts = statusPedidoConfig(pedido.status)
   const pgto = statusPagamentoConfig(pedido.statusPagamento)
   const StatusIcon = sts.icon
-  // "atendido" pode vir das parcelas (todas recebidas) sem estar gravado: aí a
-  // situação é consequência do pagamento e só muda se um recebimento for estornado.
+  // "atendido" pode vir das parcelas sem estar gravado; só muda se um recebimento for estornado.
   const atendidoPeloPagamento = pedido.status === 'atendido' && pedido.statusGravado !== 'atendido'
   const saldo = Math.max(0, Math.round((Number(pedido.total) - Number(pedido.totalRecebido || 0)) * 100) / 100)
   const progresso = pedido.total > 0 ? Math.min(100, (Number(pedido.totalRecebido || 0) / pedido.total) * 100) : 0
@@ -104,7 +102,6 @@ export default function DetalhePedido() {
         onClose={() => setConfirmarCancelamento(false)}
       />
 
-      {/* Header */}
       <div className="sticky top-0 z-20 bg-background/80 backdrop-blur border-b border-border">
         <div className="flex items-center justify-between px-6 h-14" style={{ height: '78px' }}>
           <div className="flex items-center gap-3">
@@ -134,7 +131,6 @@ export default function DetalhePedido() {
       </div>
 
       <div className="max-w-6xl mx-auto px-6 py-6 grid grid-cols-3 gap-5">
-        {/* Coluna principal */}
         <div className="col-span-2 space-y-5">
           <Card>
             <CardHeader>
@@ -232,7 +228,6 @@ export default function DetalhePedido() {
           )}
         </div>
 
-        {/* Lateral */}
         <div className="space-y-5">
           <Card>
             <CardHeader>

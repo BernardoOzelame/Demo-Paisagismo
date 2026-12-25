@@ -24,15 +24,13 @@ export interface Evento extends Contexto {
   acao: string
   entidade: string
   idEntidade?: number | null
-  /** Linhas cruas: só os campos da lista branca da entidade são gravados. */
   antes?: Record<string, unknown> | null
   depois?: Record<string, unknown> | null
-  /** Escalares extras (ids gerados etc.), truncados. */
   extras?: Record<string, unknown>
   resumo?: string | null
 }
 
-/** IP e user agent da requisição. req.ip respeita o `trust proxy` do app (não lê x-forwarded-for cru). */
+// req.ip respeita o trust proxy; não ler x-forwarded-for cru.
 export function contextoDe(req: Request): Contexto {
   const ua = req.get('user-agent')
   return {
@@ -42,7 +40,6 @@ export function contextoDe(req: Request): Contexto {
   }
 }
 
-/** Monta o registro a gravar (puro; exportado para teste). */
 export function montarRegistro(e: Evento) {
   const antes = filtrarCampos(e.entidade, e.antes)
   const depois = filtrarCampos(e.entidade, e.depois)
@@ -66,13 +63,7 @@ export function montarRegistro(e: Evento) {
   }
 }
 
-/**
- * Grava um evento. NUNCA lança: auditoria com problema não pode derrubar a
- * operação que ela descreve (o original lançava depois do commit e o usuário
- * recebia 500 numa operação concluída). Aceita a conexão de uma transação
- * para gravar junto da operação; aí um erro aqui não aborta a transação
- * (o INSERT simplesmente falha e é registrado no log).
- */
+// Nunca lança: falha na auditoria não pode derrubar a operação auditada.
 export async function registrar(evento: Evento, db: Db = pool): Promise<boolean> {
   try {
     await db.query('INSERT INTO auditoria SET ?', [montarRegistro(evento)])
@@ -83,7 +74,6 @@ export async function registrar(evento: Evento, db: Db = pool): Promise<boolean>
   }
 }
 
-/** Linha atual de um registro auditável (com `senha` só para detectar troca; nunca é gravada). */
 export async function lerInstantaneo(tabela: string, id: number): Promise<Record<string, unknown> | null> {
   if (!Object.values(RECURSOS).some(r => r.tabela === tabela)) return null
   try {
@@ -109,7 +99,6 @@ export async function listar(filtros: AuditoriaListar) {
   if (filtros.idEntidade) { where.push('a.idEntidade = ?'); params.push(filtros.idEntidade) }
   if (filtros.idUsuario) { where.push('a.idUsuario = ?'); params.push(filtros.idUsuario) }
   if (filtros.acao) { where.push('a.acao = ?'); params.push(filtros.acao) }
-  // Faixa semiaberta: usa o índice de criadoEm e inclui o dia final inteiro.
   if (filtros.dataInicio) { where.push('a.criadoEm >= ?'); params.push(filtros.dataInicio) }
   if (filtros.dataFim) { where.push('a.criadoEm < DATE_ADD(?, INTERVAL 1 DAY)'); params.push(filtros.dataFim) }
   const clausula = where.length ? `WHERE ${where.join(' AND ')}` : ''
@@ -122,7 +111,6 @@ export async function listar(filtros: AuditoriaListar) {
   return { dados, total: Number(contagem?.total ?? 0), page, limit }
 }
 
-/** Histórico de um registro (mais recentes primeiro). */
 export async function historico(entidade: string, idEntidade: number, limite = 100) {
   const [dados] = await pool.query<RowDataPacket[]>(
     `${SELECT_LISTA} WHERE a.entidade = ? AND a.idEntidade = ? ORDER BY a.criadoEm DESC, a.id DESC LIMIT ?`,
@@ -131,10 +119,6 @@ export async function historico(entidade: string, idEntidade: number, limite = 1
   return dados
 }
 
-/**
- * Apaga registros com mais de `dias` dias, em lotes (evita um DELETE enorme
- * travando a tabela). Devolve quantos foram apagados.
- */
 export async function expurgar(dias: number, lote = 5000): Promise<number> {
   let total = 0
   for (;;) {

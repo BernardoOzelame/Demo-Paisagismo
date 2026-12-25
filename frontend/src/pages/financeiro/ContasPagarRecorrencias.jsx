@@ -33,7 +33,6 @@ function descreverFrequencia(r) {
     return `Mensal · Todo dia ${r.diaVencimento}`
 }
 
-// ─── Modal de criação/edição ────────────────────────────────────
 function ModalRecorrencia({ recorrencia, onSalvar, onClose }) {
     const isEdit = Boolean(recorrencia)
     const [descricao, setDescricao] = useState(recorrencia?.descricao ?? '')
@@ -243,7 +242,6 @@ function ModalRecorrencia({ recorrencia, onSalvar, onClose }) {
     )
 }
 
-// ─── Componente principal ────────────────────────────────────────
 export default function ContasPagarRecorrencias() {
     const navigate = useNavigate()
     const toast = useToast()
@@ -253,7 +251,7 @@ export default function ContasPagarRecorrencias() {
     const [modalAberto, setModalAberto] = useState(false)
     const [editando, setEditando] = useState(null)
     const [excluirAlvo, setExcluirAlvo] = useState(null)
-    const [gerandoId, setGerandoId] = useState(null) // null | 'todas' | id
+    const [gerandoId, setGerandoId] = useState(null)
 
     const carregar = useCallback(async () => {
         setLoading(true)

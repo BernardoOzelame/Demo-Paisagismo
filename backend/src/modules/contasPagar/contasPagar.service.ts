@@ -8,11 +8,6 @@ import type { ContaAtualizar, ContaCriar, ContaListar } from './contasPagar.sche
 
 const hoje = () => hojeNoFuso(env().APP_TIMEZONE)
 
-/**
- * "Atrasado" é derivado, não gravado. O original fazia dois UPDATEs em massa
- * a cada GET da listagem para manter a coluna em dia — uma leitura que
- * escrevia no banco, sujeita a corrida e cada vez mais lenta.
- */
 const SELECT_CONTA = `
   SELECT cp.id, cp.descricao, cp.valor, cp.dataVencimento, cp.dataPagamento,
          CASE WHEN cp.status = 'pendente' AND cp.dataVencimento < ? THEN 'atrasado' ELSE cp.status END AS status,
@@ -97,7 +92,7 @@ function garantirEditavel(conta: Conta) {
 export async function atualizar(id: number, dados: ContaAtualizar) {
   garantirEditavel(await buscarPorId(id))
   if (Object.keys(dados).length) {
-    // O WHERE repete a regra: evita alterar uma conta quitada entre a leitura e a escrita
+    // O WHERE repete a regra para não alterar uma conta quitada em paralelo.
     const [r] = await pool.query<ResultSetHeader>(
       `UPDATE contasPagar SET ? WHERE id = ? AND status = 'pendente'`,
       [dados, id],
@@ -117,7 +112,6 @@ export async function quitar(id: number, dataPagamento?: string | null) {
   return buscarPorId(id)
 }
 
-/** Correção: o original permitia cancelar uma conta já paga. */
 export async function cancelar(id: number) {
   garantirEditavel(await buscarPorId(id))
   const [r] = await pool.query<ResultSetHeader>(

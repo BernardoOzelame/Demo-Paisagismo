@@ -17,18 +17,8 @@ export interface NovaContaRecorrente {
   observacao: string | null
 }
 
-/**
- * O que o motor precisa do armazenamento. A implementação MySQL fica em
- * recorrencias.repository.ts; os testes usam uma versão em memória.
- */
 export interface RepositorioGeracao {
-  /** Maior dataVencimento já lançada para a recorrência (qualquer status). */
   ultimoVencimento(idRecorrencia: number): Promise<string | null>
-  /**
-   * Insere a conta se ainda não existir uma para (idRecorrencia, dataVencimento).
-   * Devolve o id criado, ou null se já existia. Precisa ser atômico: é a
-   * garantia contra duplicidade quando execuções acontecem ao mesmo tempo.
-   */
   inserirSeNaoExistir(conta: NovaContaRecorrente): Promise<number | null>
 }
 
@@ -72,10 +62,6 @@ export interface ResultadoGeracao {
   truncado: boolean
 }
 
-/**
- * Gera as contas devidas de cada recorrência. A falha de uma não impede as
- * outras: o erro é coletado e a execução segue.
- */
 export async function gerarContas(
   recorrencias: Recorrencia[],
   hoje: string,

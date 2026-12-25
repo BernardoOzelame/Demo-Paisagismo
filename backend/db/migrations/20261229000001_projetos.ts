@@ -1,16 +1,5 @@
 import type { Knex } from 'knex'
 
-/**
- * Projetos (obras), com vários clientes, contas a receber e anexos.
- *
- * Diferenças em relação ao original:
- * - o endereço da obra fica em colunas do próprio projeto (o original
- *   reaproveitava a tabela `enderecos` com idProjeto e um texto livre
- *   `enderecoObra` que podia divergir dela);
- * - `clientesProjetos` tem FKs reais e PK composta (sem vínculo duplicado);
- * - contasReceber.idProjeto e anexos.idProjeto são FKs de verdade;
- * - CHECK garante previsão de término >= início também fora do serviço.
- */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable('projetos', t => {
     t.increments('id')

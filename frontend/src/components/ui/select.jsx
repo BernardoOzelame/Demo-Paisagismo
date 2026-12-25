@@ -44,7 +44,6 @@ export function SelectContent({ className, children, position = 'popper', ...pro
         )}
         {...props}
       >
-        {/* Viewport sem altura forçada — deixa o conteúdo definir */}
         <SelectPrimitive.Viewport className="p-1">
           {children}
         </SelectPrimitive.Viewport>

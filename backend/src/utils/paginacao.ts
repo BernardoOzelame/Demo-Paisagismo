@@ -1,9 +1,5 @@
 export const LIMITE_MAXIMO = 200
 
-/**
- * Valores ausentes ou inválidos ('abc', -2) caem no padrão em vez de chegar
- * crus ao SQL, e `limit` tem teto.
- */
 export function normalizarPaginacao(
   { page, limit }: { page?: unknown; limit?: unknown },
   limitPadrao = 20,

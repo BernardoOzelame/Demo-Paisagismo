@@ -1,11 +1,3 @@
-/**
- * Auditoria no MySQL real, pela API HTTP (app em porta efêmera): mutação gera
- * registro sem campos sensíveis, falha ao gravar não quebra a operação, GET
- * não gera registro, login com e sem sucesso, expurgo só dos antigos e
- * filtros da listagem.
- *
- * Roda com TEST_DB=1 (ver recorrencias.mysql.test.ts).
- */
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Pool, RowDataPacket } from 'mysql2/promise'
@@ -37,7 +29,6 @@ describe.skipIf(!habilitado)('auditoria no MySQL', () => {
     return { status: r.status, body: texto ? JSON.parse(texto) : null }
   }
 
-  /** A gravação acontece depois da resposta: espera aparecer (ou o tempo acabar). */
   const aguardarRegistros = async (where: string, params: unknown[], minimo = 1) => {
     let rows: RowDataPacket[] = []
     for (let i = 0; i < 40; i++) {
@@ -90,7 +81,7 @@ describe.skipIf(!habilitado)('auditoria no MySQL', () => {
     expect(c).toMatchObject({ idUsuario, resumo: `${PREFIXO} Ana`, userAgent: 'teste-auditoria' })
     expect(c!.ip).toBeTruthy()
     expect(c!.detalhes.depois).toMatchObject({ nome: `${PREFIXO} Ana`, telefone: '(11) 0000-0001' })
-    expect(c!.detalhes.depois).not.toHaveProperty('enderecos') // fora da lista branca
+    expect(c!.detalhes.depois).not.toHaveProperty('enderecos')
 
     expect((await api('PUT', `/clientes/${id}`, { telefone: '(11) 0000-0002' })).status).toBe(200)
     const [a] = await aguardarRegistros(`entidade = 'cliente' AND idEntidade = ? AND acao = 'ATUALIZAR'`, [id])
@@ -138,7 +129,7 @@ describe.skipIf(!habilitado)('auditoria no MySQL', () => {
     try {
       const r = await api('POST', '/clientes', { nome: `${PREFIXO} Sem trilha` })
       expect(r.status).toBe(201)
-      await new Promise(res => setTimeout(res, 300)) // deixa a gravação (que falha) acontecer
+      await new Promise(res => setTimeout(res, 300))
       const [[c]] = await pool.query<RowDataPacket[]>('SELECT id FROM clientes WHERE id = ?', [r.body.id])
       expect(c).toBeTruthy()
     } finally {
@@ -170,7 +161,7 @@ describe.skipIf(!habilitado)('auditoria no MySQL', () => {
     await inserir(91)
     await inserir(89)
     await inserir(0)
-    const apagados = await svc.expurgar(90, 1) // lote 1 exercita o laço
+    const apagados = await svc.expurgar(90, 1)
     expect(apagados).toBeGreaterThanOrEqual(2)
     const [rows] = await pool.query<RowDataPacket[]>('SELECT resumo FROM auditoria WHERE resumo LIKE ? ORDER BY id', [`${MARCA_EXPURGO}%`])
     expect(rows.map(r => r.resumo)).toEqual([`${MARCA_EXPURGO} 89d`, `${MARCA_EXPURGO} 0d`])

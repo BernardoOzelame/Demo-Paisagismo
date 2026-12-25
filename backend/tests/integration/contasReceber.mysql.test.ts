@@ -1,11 +1,3 @@
-/**
- * Recebimentos parciais no MySQL real: saldo, estorno, cancelamento e,
- * principalmente, concorrência. A trava (SELECT ... FOR UPDATE) só pode ser
- * provada contra o banco: com recebimentos simultâneos, a soma nunca passa
- * do valor da conta.
- *
- * Roda com TEST_DB=1 (ver recorrencias.mysql.test.ts).
- */
 import type { Pool, RowDataPacket } from 'mysql2/promise'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -43,7 +35,7 @@ describe.skipIf(!habilitado)('contas a receber no MySQL', () => {
     let c = await svc.receber(conta.id, { forma: 'pix', valor: 30, dataRecebimento: '2026-01-05' })
     expect(c).toMatchObject({ statusGravado: 'parcial', valorRecebido: 30, saldo: 70, dataRecebimento: null })
 
-    c = await svc.receber(conta.id, { forma: 'dinheiro', dataRecebimento: '2026-01-07' }) // sem valor = saldo
+    c = await svc.receber(conta.id, { forma: 'dinheiro', dataRecebimento: '2026-01-07' })
     expect(c).toMatchObject({ statusGravado: 'recebido', valorRecebido: 100, saldo: 0, dataRecebimento: '2026-01-07' })
     expect(c.recebimentos).toHaveLength(2)
     expect(c.recebimentos.map(r => r.valor)).toEqual([30, 70])
@@ -103,7 +95,6 @@ describe.skipIf(!habilitado)('contas a receber no MySQL', () => {
     const c = await svc.receber(conta.id, { forma: 'pix', valor: 10 })
     await expect(svc.cancelar(conta.id)).rejects.toThrow(/Estorne/)
     await expect(svc.atualizar(conta.id, { valor: 200 })).rejects.toThrow(/não pode ser alterado/)
-    // outros campos continuam editáveis
     expect((await svc.atualizar(conta.id, { descricao: `${PREFIXO} renomeada` })).descricao).toBe(`${PREFIXO} renomeada`)
 
     await svc.estornar(conta.id, c.recebimentos[0]!.id)

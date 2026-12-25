@@ -15,7 +15,6 @@ describe('subtotal do item', () => {
   })
 
   it('arredonda quantidades fracionadas para o centavo mais próximo', () => {
-    // 0,333 kg × R$ 13,90 = 4,6287 → 4,63
     expect(subtotalItemCentavos({ quantidade: 0.333, precoUnitario: 13.9 })).toBe(463)
   })
 })
@@ -32,7 +31,6 @@ describe('calcularTotais', () => {
   })
 
   it('desconto percentual arredonda para o centavo', () => {
-    // 10% de 184,55 = 18,455 → 18,46
     expect(calcularTotais(itens, 'percentual', 10)).toEqual({ subtotal: 184.55, desconto: 18.46, total: 166.09 })
   })
 

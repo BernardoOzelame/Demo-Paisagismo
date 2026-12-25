@@ -46,7 +46,6 @@ const NOMES_CAMPOS = { senhaAlterada: 'Senha', idSubRegistro: 'Sub-registro', id
 
 function formatDataHora(valor) {
   if (!valor) return '—'
-  // 'YYYY-MM-DD HH:mm:ss' do MySQL, no fuso do servidor
   const [data, hora = ''] = String(valor).split(/[ T]/)
   const [a, m, d] = data.split('-')
   return `${d}/${m}/${a} ${hora.slice(0, 5)}`
@@ -58,7 +57,6 @@ function formatValor(v) {
   return String(v)
 }
 
-/** Antes → depois de cada campo alterado, mais os extras (senha alterada, ids gerados...). */
 function DetalhesAuditoria({ detalhes }) {
   if (!detalhes) return <p className="text-xs text-muted-foreground">Sem detalhes registrados.</p>
   if (detalhes.truncado) {

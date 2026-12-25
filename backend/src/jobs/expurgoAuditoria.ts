@@ -2,13 +2,6 @@ import cron from 'node-cron'
 import { env } from '../config/env'
 import { expurgar } from '../modules/auditoria/auditoria.service'
 
-/**
- * Expurgo diário da auditoria: apaga registros com mais de
- * AUDITORIA_RETENCAO_DIAS dias, em lotes. O original crescia sem limite.
- * Horário fixo de madrugada, no fuso APP_TIMEZONE; noOverlap evita duas
- * rodadas simultâneas no mesmo processo (entre processos, o DELETE em lotes
- * é idempotente).
- */
 export const EXPURGO_AUDITORIA_CRON = '30 3 * * *'
 
 async function executar(origem: string) {

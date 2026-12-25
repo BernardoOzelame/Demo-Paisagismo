@@ -3,8 +3,6 @@ import { LayoutDashboard, Users, FolderKanban, ArrowUpCircle, LogOut, Leaf, User
 import { cn } from '@/lib/utils'
 import SinoNotificacoes from './SinoNotificacoes'
 
-// Mesma ordem do sistema original. Recorrências abre pelo botão em Contas a
-// pagar e Notificações pelo sino, como lá; Auditoria é o único item novo.
 const NAV = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/projetos', icon: FolderKanban, label: 'Projetos' },
@@ -30,7 +28,6 @@ export default function Sidebar() {
 
   return (
     <aside className="w-56 shrink-0 flex flex-col h-screen bg-card border-r border-border">
-      {/* Logo */}
       <div className="flex items-center gap-2.5 px-4 py-5 border-b border-border" style={{ height: '79px' }}>
         <div className="h-7 w-7 rounded-lg bg-brand-600 flex items-center justify-center">
           <Leaf className="h-4 w-4 text-white" />
@@ -42,7 +39,6 @@ export default function Sidebar() {
         <SinoNotificacoes alinhamento="left" className="shrink-0 -mr-1" />
       </div>
 
-      {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
         {NAV.map((item, i) => {
           if (item.type === 'divider') return (
@@ -65,7 +61,6 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Logout */}
       <div className="px-2 py-2">
         <button
           onClick={handleLogout}

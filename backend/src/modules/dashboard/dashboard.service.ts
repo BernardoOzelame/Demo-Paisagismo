@@ -1,14 +1,3 @@
-/**
- * Resumo da tela inicial: tudo agregado no banco (COUNT/SUM), numa única
- * chamada. O original fazia 11 listagens no navegador, com listas cortadas
- * em 100 itens (números errados com mais registros) e "hoje" no fuso do
- * navegador.
- *
- * As condições repetem as das listagens de cada módulo com o filtro que o
- * card devolve (ver dashboard.filtros.ts); o teste de integração confere
- * que os totais batem com o `listar` de cada módulo. Dinheiro sai em
- * centavos inteiros.
- */
 import type { RowDataPacket } from 'mysql2/promise'
 import { pool } from '../../config/db'
 import { env } from '../../config/env'
@@ -21,7 +10,6 @@ const hoje = () => hojeNoFuso(env().APP_TIMEZONE)
 
 const SALDO_CR_CENTAVOS = 'ROUND((cr.valor - cr.valorRecebido) * 100)'
 
-/** Produtos vendáveis (simples e variações) ativos com estoque zerado ou crítico. */
 const SQL_ESTOQUE_ATENCAO = `
   SELECT * FROM (${comSituacao(`${BASE_PRODUTO}
      WHERE p.status <> 'excluido' AND p.status = 'ativo' AND COALESCE(f.filhosCount, 0) = 0`)}) s
@@ -67,7 +55,6 @@ export interface ContaEmAlerta {
   status: 'pendente' | 'parcial' | 'atrasado'
 }
 
-/** `dataHoje` é injetável para teste; em produção vem do fuso APP_TIMEZONE. */
 export async function resumo(dataHoje: string = hoje()) {
   const filtros = filtrosDashboard(dataHoje)
   const { limiteAlerta } = filtros
@@ -114,7 +101,6 @@ export async function resumo(dataHoje: string = hoje()) {
           LIMIT ?`,
         [dataHoje, TAMANHO_LISTA],
       ),
-      // Zerados primeiro (mais urgente), depois os abaixo do mínimo
       lista<ProdutoAtencao>(
         `SELECT e.id, e.nome, e.codigo, e.produtoMasterNome, e.unidadeMedida,
                 e.quantidade, e.quantidadeMin, e.situacaoEstoque
@@ -123,7 +109,6 @@ export async function resumo(dataHoje: string = hoje()) {
           LIMIT ?`,
         [TAMANHO_LISTA],
       ),
-      // Mais atrasadas primeiro
       lista<ContaEmAlerta>(
         `SELECT cr.id, cr.descricao, cli.nome AS clienteNome, cr.dataVencimento,
                 ROUND(cr.valor * 100) AS valorCentavos, ${SALDO_CR_CENTAVOS} AS saldoCentavos,

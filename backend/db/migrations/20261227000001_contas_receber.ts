@@ -1,16 +1,5 @@
 import type { Knex } from 'knex'
 
-/**
- * Contas a receber com recebimentos parciais.
- *
- * Cada entrada de dinheiro é uma linha em `contasReceberRecebimentos`; a conta
- * guarda `valorRecebido` (a soma) para a listagem não precisar agregar. A soma
- * só muda dentro de uma transação que trava a linha da conta, e o CHECK impede
- * receber mais que o valor mesmo se algum caminho esquecer a regra.
- *
- * "atrasado" não é gravado: é pendente/parcial com vencimento passado,
- * calculado na consulta (como em contas a pagar).
- */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable('contasReceber', t => {
     t.increments('id')
@@ -18,7 +7,7 @@ export async function up(knex: Knex): Promise<void> {
     t.decimal('valor', 12, 2).notNullable()
     t.decimal('valorRecebido', 12, 2).notNullable().defaultTo(0)
     t.date('dataVencimento').notNullable()
-    t.date('dataRecebimento').nullable() // data em que ficou totalmente recebida
+    t.date('dataRecebimento').nullable()
     t.enu('status', ['pendente', 'parcial', 'recebido', 'cancelado']).notNullable().defaultTo('pendente')
     t.integer('idCliente').unsigned().nullable()
       .references('id').inTable('clientes').onDelete('RESTRICT')

@@ -39,7 +39,6 @@ export async function listar(filtros: ProjetoListar) {
   }
   const busca = String(filtros.busca ?? '').trim()
   if (busca) {
-    // Nome do projeto, cidade/bairro da obra ou nome de algum cliente
     where.push(`(p.nome LIKE ? OR p.cidade LIKE ? OR p.bairro LIKE ? OR EXISTS (SELECT 1 ${CLIENTES_ATIVOS} AND c.nome LIKE ?))`)
     params.push(`%${busca}%`, `%${busca}%`, `%${busca}%`, `%${busca}%`)
   }
@@ -107,11 +106,6 @@ export async function buscarPorId(id: number) {
   }
 }
 
-/**
- * Todos os clientes informados precisam existir e não estar excluídos. O
- * original ignorava em silêncio os inválidos (INSERT ... WHERE EXISTS), e o
- * usuário salvava achando que o vínculo existia.
- */
 async function garantirClientes(conn: PoolConnection, ids: number[]) {
   if (!ids.length) return
   const [linhas] = await conn.query<RowDataPacket[]>(
@@ -168,7 +162,6 @@ export async function atualizar(id: number, dados: ProjetoAtualizar) {
   const { idClientes, ...projeto } = dados
   await emTransacao(async conn => {
     const atual = await buscarProjeto(id, conn, true)
-    // A regra vale para o resultado final: mudar só uma das datas também conta
     validarDatas({
       dataInicio: projeto.dataInicio !== undefined ? projeto.dataInicio ?? null : atual.dataInicio,
       dataPrevistaFim: projeto.dataPrevistaFim !== undefined ? projeto.dataPrevistaFim ?? null : atual.dataPrevistaFim,
@@ -193,12 +186,6 @@ export async function alterarStatus(id: number, novo: StatusProjeto) {
   return buscarPorId(id)
 }
 
-/**
- * Exclusão lógica. Bloqueada enquanto houver contas a receber com saldo em
- * aberto: o projeto sumiria das telas com dinheiro ainda a cobrar. Os
- * vínculos com clientes são mantidos (o original os apagava fisicamente,
- * perdendo o histórico).
- */
 export async function excluir(id: number) {
   await emTransacao(async conn => {
     await buscarProjeto(id, conn, true)
@@ -217,7 +204,6 @@ export async function excluir(id: number) {
   })
 }
 
-/** Garante que o projeto existe e não foi excluído (usado por contas a receber). */
 export async function garantirProjetoValido(idProjeto: number | null | undefined) {
   if (!idProjeto) return
   const [[projeto]] = await pool.query<RowDataPacket[]>(

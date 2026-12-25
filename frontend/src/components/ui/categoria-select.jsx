@@ -5,7 +5,6 @@ import api from '@/services/api'
 // O Radix Select não aceita item com valor vazio; usamos um marcador para "sem categoria".
 const SEM_CATEGORIA = 'sem-categoria'
 
-/** Seletor de categoria (2 níveis, exibidos como "Pai › Filha"). `value` é o id (number) ou null. */
 export function CategoriaSelect({ value, onChange }) {
   const [categorias, setCategorias] = useState([])
 

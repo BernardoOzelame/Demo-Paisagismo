@@ -15,9 +15,7 @@ interface UsuarioRow extends RowDataPacket, UsuarioToken {
   senha: string
 }
 
-// Hash de uma senha aleatória, usado quando o e-mail não existe. Comparar
-// contra ele mantém o tempo de resposta parecido nos dois casos e evita que
-// um atacante descubra quais e-mails estão cadastrados medindo a latência.
+// Hash fictício quando o e-mail não existe: evita enumeração de e-mails pelo tempo de resposta.
 const HASH_FICTICIO = bcrypt.hashSync(`nao-existe-${Date.now()}`, 10)
 
 export async function login(email: string, senha: string) {
@@ -29,7 +27,6 @@ export async function login(email: string, senha: string) {
   const senhaOk = await bcrypt.compare(senha, usuario?.senha ?? HASH_FICTICIO)
 
   if (!usuario || !senhaOk) {
-    // Nunca logar a senha (o original fazia console.log da senha em texto puro).
     console.warn(`[auth] login recusado para ${email}`)
     throw new AppError('E-mail ou senha incorretos.', 401)
   }
@@ -48,12 +45,10 @@ interface StatusRow extends RowDataPacket {
 const TTL_CACHE_MS = 30_000
 const cacheStatus = new Map<number, { ativo: boolean; expiraEm: number }>()
 
-/** Chamado ao desativar um usuário ou trocar a senha: o efeito é imediato. */
 export function invalidarCacheUsuario(id: number) {
   cacheStatus.delete(id)
 }
 
-/** Confere se o usuário do token continua ativo (com cache curto). */
 export async function usuarioAtivo(id: number): Promise<boolean> {
   const agora = Date.now()
   const cacheado = cacheStatus.get(id)

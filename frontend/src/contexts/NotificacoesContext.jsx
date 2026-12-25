@@ -2,38 +2,20 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import api from '@/services/api'
 import { NotificacoesContext } from './notificacoes-context'
 
-// Intervalo de atualização automática do contador (ms)
 const INTERVALO_POLL = 60_000
 
 const RESUMO_VAZIO = { naoLidas: 0, criticasNaoLidas: 0, totalAtivas: 0 }
 
 const temToken = () => Boolean(localStorage.getItem('token'))
 
-/**
- * Mantém o contador de notificações (sino) atualizado enquanto o usuário
- * está logado e oferece as ações de leitura usadas pelo sino e pela página.
- *
- * Deve ficar dentro do layout autenticado: sem token, nada é consultado.
- * Erros de polling são ignorados de propósito — o sino nunca deve atrapalhar
- * a navegação; o 401 fica a cargo do interceptor do `api`.
- */
 export function NotificacoesProvider({ children }) {
   const [resumo, setResumo] = useState(RESUMO_VAZIO)
-  // Incrementa a cada alteração (marcar lida, reavaliar...). Listas abertas
-  // (sino, página) usam isso para se recarregar quando a mudança veio de fora.
   const [versao, setVersao] = useState(0)
 
   const emAndamentoRef = useRef(false)
   const sequenciaRef = useRef(0)
   const montadoRef = useRef(true)
 
-  /**
-   * Busca o resumo no servidor.
-   * @param {object}  [opcoes]
-   * @param {boolean} [opcoes.forcar] ignora o guard de concorrência (use depois
-   *                                  de ações do usuário); respostas antigas que
-   *                                  chegarem depois são descartadas
-   */
   const recarregarResumo = useCallback(async ({ forcar = true } = {}) => {
     if (!temToken()) return
     if (emAndamentoRef.current && !forcar) return
@@ -54,7 +36,6 @@ export function NotificacoesProvider({ children }) {
     }
   }, [])
 
-  /** Lista paginada. Erros sobem para quem chamou decidir (toast, estado vazio...). */
   const listar = useCallback(async ({ status = 'ativa', lida, page = 1, limit = 20 } = {}) => {
     const params = { status, page, limit }
     if (lida !== undefined && lida !== null && lida !== '') params.lida = String(lida)
@@ -67,10 +48,6 @@ export function NotificacoesProvider({ children }) {
     }
   }, [])
 
-  /**
-   * Marca uma notificação como lida. Aceita o objeto (preferível: permite
-   * descontar o contador de críticas na hora) ou só o id.
-   */
   const marcarComoLida = useCallback(async notificacao => {
     const n = typeof notificacao === 'object' ? notificacao : { id: notificacao }
     if (!n?.id) return
@@ -87,7 +64,6 @@ export function NotificacoesProvider({ children }) {
       await api.patch(`/notificacoes/${n.id}/lida`)
     } finally {
       setVersao(v => v + 1)
-      // Confirma com o servidor: se algo falhou, o número real volta na hora.
       recarregarResumo()
     }
   }, [recarregarResumo])
@@ -103,7 +79,6 @@ export function NotificacoesProvider({ children }) {
     }
   }, [recarregarResumo])
 
-  /** Roda a varredura no servidor agora e atualiza o contador. */
   const reavaliar = useCallback(async () => {
     try {
       const { data } = await api.post('/notificacoes/reavaliar')
@@ -114,7 +89,6 @@ export function NotificacoesProvider({ children }) {
     }
   }, [recarregarResumo])
 
-  // Poll periódico + atualização ao voltar para a aba
   useEffect(() => {
     montadoRef.current = true
     recarregarResumo()

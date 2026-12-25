@@ -3,7 +3,6 @@ import { dataIsoOpcional, idOpcional, textoOpcional } from '../../utils/validaca
 import { descontoCampos, formaSchema, itensSchema, pagamentoSchema } from '../pedidos/pedidos.schemas'
 
 export const STATUS_ORCAMENTO = ['rascunho', 'enviado', 'aprovado', 'convertido', 'cancelado'] as const
-/** Status que o usuário pode escolher; 'convertido' só pela conversão. */
 export const STATUS_EDITAVEIS = ['rascunho', 'enviado', 'aprovado', 'cancelado'] as const
 
 const base = {
@@ -28,7 +27,6 @@ export const orcamentoCriarSchema = z.object({
   status: z.enum(['rascunho', 'enviado', 'aprovado'], { error: 'Status inicial inválido.' }).default('rascunho'),
 }).refine(validadeDepoisDaData, { message: 'A validade não pode ser anterior à data.', path: ['validade'] })
 
-// Sem status: muda pela rota própria
 export const orcamentoAtualizarSchema = z.object(base)
   .refine(validadeDepoisDaData, { message: 'A validade não pode ser anterior à data.', path: ['validade'] })
 

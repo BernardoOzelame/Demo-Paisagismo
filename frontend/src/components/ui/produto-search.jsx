@@ -9,11 +9,6 @@ import api from '@/services/api'
 const corEstoque = situacao =>
   situacao === 'zerado' ? 'destructive' : situacao === 'critico' ? 'warning' : 'default'
 
-/**
- * Busca de produtos vendáveis para adicionar a um pedido/orçamento.
- * `onAdd` recebe o produto como veio da API
- * ({ id, nome, codigo, unidadeMedida, precoVenda, controlaEstoque, quantidade, situacaoEstoque }).
- */
 export default function ProdutoSearch({ onAdd, disabled = false }) {
   const [busca, setBusca] = useState('')
   const [sugestoes, setSugestoes] = useState([])

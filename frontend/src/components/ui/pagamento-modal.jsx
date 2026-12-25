@@ -22,8 +22,6 @@ function paraIso(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// Soma `vezes` intervalos à data-base. No mensal o dia é preservado
-// (31/01 → 28/02 → 31/03), limitado ao último dia de cada mês.
 function somarIntervalo(baseIso, intervalo, vezes) {
   const cfg = INTERVALOS.find(i => i.value === intervalo) ?? INTERVALOS[0]
   const [ano, mes, dia] = baseIso.split('-').map(Number)
@@ -41,17 +39,6 @@ function gerarDatas(quantidade, primeiro, intervalo) {
   return Array.from({ length: quantidade }, (_, i) => somarIntervalo(primeiro, intervalo, i))
 }
 
-/**
- * Modal do plano de pagamento (à vista ou parcelado) usado ao criar um pedido
- * e ao converter um orçamento.
- *
- * Os valores das parcelas são só prévia — o servidor divide o total com a
- * mesma regra (floor por parcela, resto na última). `onConfirm` recebe
- * `{ forma, vencimentos: ['AAAA-MM-DD', ...], receberAgora, observacao }`.
- *
- * @param {number} props.total
- * @param {object} [props.inicial] { forma, numeroParcelas } para pré-preencher
- */
 export function PagamentoModal({
   total,
   inicial,
@@ -74,7 +61,6 @@ export function PagamentoModal({
   const [quantidade, setQuantidade] = useState(String(parcelasIniciais > 1 ? parcelasIniciais : 2))
   const [primeiroVencimento, setPrimeiroVencimento] = useState(() => somarIntervalo(hoje, 'mensal', 1))
   const [intervalo, setIntervalo] = useState('mensal')
-  // Datas editadas manualmente, por índice; o resto segue o cálculo automático
   const [ajustes, setAjustes] = useState({})
 
   const quantidadeNum = Math.min(MAX_PARCELAS, Math.max(1, Math.floor(Number(quantidade) || 1)))

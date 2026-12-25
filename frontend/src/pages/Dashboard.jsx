@@ -11,10 +11,7 @@ import { cn, formatCurrency, formatDate, formatNumber, formatQuantity, parseData
 import { statusPedidoConfig, statusPagamentoConfig } from '@/lib/pedidoStatus'
 import api from '@/services/api'
 
-// Tudo vem de GET /api/dashboard, agregado no servidor. Dinheiro chega em
-// centavos inteiros; "hoje" é o do servidor (fuso da empresa), não o do
-// navegador. Cada card traz o filtro que conta, e o link usa esse filtro:
-// a lista aberta mostra exatamente o mesmo número.
+// "Hoje" vem do servidor (fuso da empresa), não do relógio do navegador.
 
 const reais = centavos => formatCurrency((centavos ?? 0) / 100)
 
@@ -23,7 +20,6 @@ function linkFiltrado(caminho, filtro) {
   return qs ? `${caminho}?${qs}` : caminho
 }
 
-/** Dias de calendário entre duas datas 'AAAA-MM-DD' (sem fuso). */
 function diasEntre(de, ate) {
   const utc = s => {
     const [a, m, d] = String(s).slice(0, 10).split('-').map(Number)
@@ -45,7 +41,6 @@ function dataPorExtenso(iso) {
   return data.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
-// ─── KPI card ───────────────────────────────────────────────
 function KpiCard({ icon: Icon, label, valor, detalhe, to, tom = 'brand' }) {
   const cores = {
     brand: 'bg-brand-50 text-brand-600',
@@ -81,7 +76,6 @@ function KpiSkeleton() {
   )
 }
 
-// ─── Bloco de lista ─────────────────────────────────────────
 function Bloco({ titulo, verTodos, className, children }) {
   return (
     <Card className={cn('p-0 overflow-hidden flex flex-col', className)}>
@@ -130,7 +124,6 @@ function AtalhoRapido({ icon: Icon, label, to }) {
   )
 }
 
-// ─── Página ─────────────────────────────────────────────────
 export default function Dashboard() {
   const navigate = useNavigate()
   const [dados, setDados] = useState(null)
@@ -159,7 +152,6 @@ export default function Dashboard() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Header */}
       <div className="flex items-center justify-between px-6 border-b border-border" style={{ height: '79px' }}>
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
@@ -192,7 +184,6 @@ export default function Dashboard() {
             </Card>
           ) : (
             <>
-              {/* KPIs */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 {loading || !k ? (
                   Array.from({ length: 6 }, (_, i) => <KpiSkeleton key={i} />)
@@ -247,7 +238,6 @@ export default function Dashboard() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Últimos pedidos */}
                 <Bloco titulo="Últimos pedidos" verTodos="/pedidos" className="lg:col-span-2">
                   {loading || !l ? <ListaSkeleton /> : l.ultimosPedidos.length === 0 ? (
                     <Vazio icon={ShoppingCart} texto="Nenhum pedido cadastrado ainda" />
@@ -279,7 +269,6 @@ export default function Dashboard() {
                   )}
                 </Bloco>
 
-                {/* Estoque */}
                 <Bloco
                   titulo="Atenção no estoque"
                   verTodos={k ? linkFiltrado('/produtos', k.estoqueAtencao.filtro) : '/produtos'}
@@ -312,7 +301,6 @@ export default function Dashboard() {
                   )}
                 </Bloco>
 
-                {/* Contas a receber em alerta */}
                 <Bloco
                   titulo="Contas a receber em alerta"
                   verTodos={k ? linkFiltrado('/contas-receber', k.contasReceberAlerta.filtro) : '/contas-receber'}
@@ -360,7 +348,6 @@ export default function Dashboard() {
                   )}
                 </Bloco>
 
-                {/* Ações rápidas */}
                 <Bloco titulo="Ações rápidas">
                   <div className="p-4 space-y-2">
                     <AtalhoRapido icon={UserPlus} label="Novo cliente" to="/clientes/novo" />

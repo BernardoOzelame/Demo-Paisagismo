@@ -119,7 +119,6 @@ export default function Clientes() {
 
     return (
         <div className="flex flex-col h-full overflow-hidden">
-            {/* Header */}
             <div className="flex items-center justify-between px-6 py-5 border-b border-border" style={{ height: '79px' }}>
                 <div>
                     <h1 className="text-lg font-semibold leading-none">Clientes</h1>
@@ -135,7 +134,6 @@ export default function Clientes() {
                 </div>
             </div>
 
-            {/* Filtros */}
             <div className={`flex items-center px-6 py-5 bg-card/50 ${!showFilters ? 'border-b border-border' : ''}`}>
                 <div className="relative flex-1 max-w-sm pr-4">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -200,7 +198,6 @@ export default function Clientes() {
                 </div>
             )}
 
-            {/* Tabela */}
             <div className="flex-1 min-h-0 overflow-auto px-6 pb-4 mt-4">
                 <table className="listing-table w-full table-fixed text-sm border-collapse" style={{ minWidth: '760px' }}>
                     <colgroup>
@@ -297,7 +294,6 @@ export default function Clientes() {
                 </table>
             </div>
 
-            {/* Paginação */}
             {totalPages > 1 && (
                 <div className="flex items-center justify-between px-6 py-3 border-t border-border">
                     <p className="text-xs text-muted-foreground">
@@ -338,7 +334,6 @@ export default function Clientes() {
                 </div>
             )}
 
-            {/* Dialog de exclusão */}
             <ConfirmDialog
                 open={!!deleteTarget}
                 title="Excluir cliente?"

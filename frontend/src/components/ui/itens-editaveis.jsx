@@ -6,14 +6,6 @@ import { formatCurrency, formatQuantity } from '@/lib/utils'
 
 const GRADE = 'grid grid-cols-[1fr_110px_110px_120px_36px] gap-2 items-center'
 
-/**
- * Lista editável de itens, compartilhada por Novo pedido e Novo orçamento.
- * Edita apenas quantidade e observação; o preço unitário é do catálogo.
- *
- * @param {Array}    itens       - { idProduto, nome, unidadeMedida, precoVenda, quantidade, observacao, controlaEstoque, estoqueDisp }
- * @param {function} onAtualizar - (idProduto, campo, valor)
- * @param {function} onRemover   - (idProduto)
- */
 export function ItensEditaveis({
   itens,
   onAtualizar,

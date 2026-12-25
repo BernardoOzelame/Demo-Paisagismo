@@ -1,18 +1,8 @@
-/**
- * Dashboard no MySQL real: os números são agregados no banco e cada card
- * bate com a listagem que o link dele abre.
- *
- * O banco de teste tem o seed, então os testes medem a DIFERENÇA antes e
- * depois de inserir dados controlados, com um "hoje" fixo no futuro.
- *
- * Roda com TEST_DB=1 (ver recorrencias.mysql.test.ts).
- */
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const habilitado = process.env.TEST_DB === '1'
 const PREFIXO = '[teste-integracao-dash]'
-// Fim de mês: a janela de 7 dias atravessa para abril
 const HOJE = '2041-03-28'
 const LIMITE = '2041-04-04'
 
@@ -86,13 +76,13 @@ describe.skipIf(!habilitado)('dashboard no MySQL', () => {
   it('contas a receber: pendente e parcial pelo saldo, borda de 7 dias, sem recebidas/canceladas', async () => {
     const antes = (await svc.resumo(HOJE)).kpis.contasReceberAlerta
 
-    await contaReceber(100, 0, '2041-03-18', 'pendente', 'vencida')         // conta: 10000
-    await contaReceber(200, 50.25, '2041-03-31', 'parcial', 'parcial')      // conta pelo saldo: 14975
-    await contaReceber(30, 0, LIMITE, 'pendente', 'borda')                  // hoje + 7: conta: 3000
-    await contaReceber(90, 89.99, '2041-03-27', 'parcial', 'parcial-venc')  // vencida, saldo 1 centavo
-    await contaReceber(40, 0, '2041-04-05', 'pendente', 'fora')             // hoje + 8: fora
-    await contaReceber(70, 70, '2041-03-27', 'recebido', 'recebida')        // fora
-    await contaReceber(80, 0, HOJE, 'cancelado', 'cancelada')               // fora
+    await contaReceber(100, 0, '2041-03-18', 'pendente', 'vencida')
+    await contaReceber(200, 50.25, '2041-03-31', 'parcial', 'parcial')
+    await contaReceber(30, 0, LIMITE, 'pendente', 'borda')
+    await contaReceber(90, 89.99, '2041-03-27', 'parcial', 'parcial-venc')
+    await contaReceber(40, 0, '2041-04-05', 'pendente', 'fora')
+    await contaReceber(70, 70, '2041-03-27', 'recebido', 'recebida')
+    await contaReceber(80, 0, HOJE, 'cancelado', 'cancelada')
 
     const depois = (await svc.resumo(HOJE)).kpis.contasReceberAlerta
     expect(depois.quantidade - antes.quantidade).toBe(4)
@@ -116,11 +106,11 @@ describe.skipIf(!habilitado)('dashboard no MySQL', () => {
 
   it('contas a pagar: pendentes até hoje + 7, sem pagas/canceladas', async () => {
     const antes = (await svc.resumo(HOJE)).kpis.contasPagarAlerta
-    await contaPagar(10.1, '2041-03-26', 'pendente') // vencida
-    await contaPagar(20, LIMITE, 'pendente')         // borda
-    await contaPagar(5, '2041-04-05', 'pendente')    // fora
-    await contaPagar(7, HOJE, 'pago')                // fora
-    await contaPagar(9, HOJE, 'cancelado')           // fora
+    await contaPagar(10.1, '2041-03-26', 'pendente')
+    await contaPagar(20, LIMITE, 'pendente')
+    await contaPagar(5, '2041-04-05', 'pendente')
+    await contaPagar(7, HOJE, 'pago')
+    await contaPagar(9, HOJE, 'cancelado')
     const depois = (await svc.resumo(HOJE)).kpis.contasPagarAlerta
     expect(depois.quantidade - antes.quantidade).toBe(2)
     expect(depois.valorCentavos - antes.valorCentavos).toBe(3010)
@@ -130,20 +120,19 @@ describe.skipIf(!habilitado)('dashboard no MySQL', () => {
 
   it('estoque: zerados e críticos vendáveis e ativos; sem pai, inativo ou sem controle', async () => {
     const antes = (await svc.resumo(HOJE)).kpis.estoqueAtencao
-    await produto({ quantidade: 0 })                              // zerado
-    await produto({ quantidade: 2, quantidadeMin: 5 })            // crítico
-    await produto({ quantidade: 0.001, quantidadeMin: 0.002 })    // crítico (milésimos)
-    await produto({ quantidade: 5, quantidadeMin: 5 })            // ok (no mínimo)
-    await produto({ quantidade: 0, status: 'inativo' })           // fora
-    await produto({ quantidade: 0, controlaEstoque: 0 })          // serviço: fora
-    const pai = await produto({ quantidade: 0 })                  // pai: fora
-    await produto({ quantidade: 0, idProdutoMaster: pai })        // variação zerada: conta
-    await produto({ quantidade: 10, quantidadeMin: 1, idProdutoMaster: pai }) // ok
+    await produto({ quantidade: 0 })
+    await produto({ quantidade: 2, quantidadeMin: 5 })
+    await produto({ quantidade: 0.001, quantidadeMin: 0.002 })
+    await produto({ quantidade: 5, quantidadeMin: 5 })
+    await produto({ quantidade: 0, status: 'inativo' })
+    await produto({ quantidade: 0, controlaEstoque: 0 })
+    const pai = await produto({ quantidade: 0 })
+    await produto({ quantidade: 0, idProdutoMaster: pai })
+    await produto({ quantidade: 10, quantidadeMin: 1, idProdutoMaster: pai })
 
     const r = await svc.resumo(HOJE)
     expect(r.kpis.estoqueAtencao.quantidade - antes.quantidade).toBe(4)
     expect(r.kpis.estoqueAtencao.zerados - antes.zerados).toBe(2)
-    // zerados antes dos críticos
     const sit = r.listas.produtosAtencao.map(p => p.situacaoEstoque as string)
     expect(sit).toEqual([...sit].sort((a, b) => (a === 'zerado' ? 0 : 1) - (b === 'zerado' ? 0 : 1)))
     expect(r.listas.produtosAtencao.every(p => p.id !== pai)).toBe(true)
@@ -153,8 +142,7 @@ describe.skipIf(!habilitado)('dashboard no MySQL', () => {
     const antes = (await svc.resumo(HOJE)).kpis
 
     await pedido(50, 'emAberto')
-    await pedido(70, 'aguardandoPagamento') // outro status: fora
-    // Em aberto, mas com todas as parcelas recebidas: a listagem mostra "atendido"
+    await pedido(70, 'aguardandoPagamento')
     const quitado = await pedido(60, 'emAberto')
     await pool.query(
       `INSERT INTO contasReceber (descricao, valor, valorRecebido, dataVencimento, status, idCliente, idPedido)
@@ -176,7 +164,6 @@ describe.skipIf(!habilitado)('dashboard no MySQL', () => {
     expect(r.kpis.orcamentosAguardando.quantidade - antes.orcamentosAguardando.quantidade).toBe(1)
     expect(r.kpis.orcamentosAguardando.valorCentavos - antes.orcamentosAguardando.valorCentavos).toBe(12345)
 
-    // últimos pedidos: mais recentes primeiro, total em centavos
     expect(r.listas.ultimosPedidos.length).toBeGreaterThan(0)
     expect(r.listas.ultimosPedidos.length).toBeLessThanOrEqual(6)
     const linhaQuitado = r.listas.ultimosPedidos.find(p => p.id === quitado)
@@ -200,7 +187,6 @@ describe.skipIf(!habilitado)('dashboard no MySQL', () => {
     const oc = await import('../../src/modules/orcamentos/orcamentos.service.js')
     const ocSchemas = await import('../../src/modules/orcamentos/orcamentos.schemas.js')
 
-    // Algumas contas em volta do "hoje" real, além do seed
     const hoje = hojeNoFuso(env().APP_TIMEZONE)
     const { somarDias } = await import('../../src/modules/notificacoes/regras.js')
     await contaReceber(15, 5, somarDias(hoje, -1), 'parcial', 'real-1')

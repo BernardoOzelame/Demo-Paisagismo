@@ -26,11 +26,6 @@ export function formatQuantity(value) {
   }).format(Number(value ?? 0))
 }
 
-/**
- * A API devolve datas como texto ('AAAA-MM-DD' ou 'AAAA-MM-DD HH:mm:ss').
- * `new Date('2026-12-30')` é meia-noite UTC — no Brasil, ainda dia 29 —, então
- * a data de calendário é montada no fuso local, sem conversão.
- */
 export function parseDataLocal(valor) {
   if (!valor) return null
   if (valor instanceof Date) return valor
@@ -39,7 +34,6 @@ export function parseDataLocal(valor) {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
 }
 
-/** Diferença em dias de calendário entre hoje e a data (negativo = passou). */
 export function diasAte(valor) {
   const data = parseDataLocal(valor)
   if (!data) return null

@@ -92,18 +92,6 @@ html, body, #root {
   height: 4rem;
 }
 
-/* ─────────────────────────────────────────────────────────────
-   Impressão
-
-   Rede de segurança global: nada marcado com `data-print-hide`
-   vai para o papel. O `print:hidden` do Tailwind já resolve caso
-   a caso, mas depende de a classe existir no arquivo certo —
-   qualquer overlay novo (toast, dropdown, banner) que esqueça a
-   classe volta a vazar para a impressão. Basta marcar o
-   contêiner com o atributo e ele fica coberto pelos dois lados.
-
-   Uso: <div data-print-hide> ... </div>
-   ───────────────────────────────────────────────────────────── */
 @media print {
   [data-print-hide] {
     display: none !important;

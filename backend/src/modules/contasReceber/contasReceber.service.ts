@@ -145,8 +145,6 @@ export async function atualizar(id: number, dados: ContaReceberAtualizar) {
   const atual = await buscarPorId(id)
   if (atual.statusGravado === 'recebido') throw new AppError('Esta conta já foi recebida e não pode ser alterada.')
   if (atual.statusGravado === 'cancelado') throw new AppError('Esta conta está cancelada e não pode ser alterada.')
-  // Parcela de pedido: valor e cliente vêm do pedido (as parcelas somam o
-  // total dele). Vencimento, descrição e categoria continuam editáveis.
   if (atual.idPedido && ((dados.valor !== undefined && dados.valor !== atual.valor)
     || (dados.idCliente !== undefined && dados.idCliente !== atual.idCliente))) {
     throw new AppError(`Esta conta é parcela do pedido #${atual.idPedido}: valor e cliente não podem ser alterados aqui.`)
@@ -155,9 +153,7 @@ export async function atualizar(id: number, dados: ContaReceberAtualizar) {
   await garantirProjetoValido(dados.idProjeto)
 
   if (Object.keys(dados).length) {
-    // Com recebimentos registrados o valor fica travado: mudar o total muda o
-    // significado do que já entrou. O WHERE repete a regra para não haver
-    // corrida com um recebimento simultâneo.
+    // O WHERE repete a regra para não correr com um recebimento simultâneo.
     const mudaValor = dados.valor !== undefined && dados.valor !== atual.valor
     const [r] = await pool.query<ResultSetHeader>(
       `UPDATE contasReceber SET ? WHERE id = ? AND ${mudaValor ? `status = 'pendente'` : `status IN ('pendente', 'parcial')`}`,
@@ -175,7 +171,7 @@ export async function atualizar(id: number, dados: ContaReceberAtualizar) {
   return buscarPorId(id)
 }
 
-/** Lê a conta travando a linha até o fim da transação. */
+// FOR UPDATE: impede dois recebimentos simultâneos do mesmo saldo.
 async function travarConta(conn: PoolConnection, id: number) {
   const [[conta]] = await conn.query<RowDataPacket[]>(
     'SELECT id, valor, valorRecebido, status FROM contasReceber WHERE id = ? FOR UPDATE',
@@ -200,11 +196,6 @@ async function emTransacao<T>(fn: (conn: PoolConnection) => Promise<T>): Promise
   }
 }
 
-/**
- * Registra um recebimento (total ou parcial). A linha da conta fica travada
- * (FOR UPDATE) da leitura do saldo até o commit: dois recebimentos
- * simultâneos do saldo inteiro não conseguem os dois passar.
- */
 export async function receber(id: number, dados: Recebimento, idUsuario?: number) {
   const dataRecebimento = dados.dataRecebimento ?? hoje()
   if (dataRecebimento > hoje()) throw new AppError('A data de recebimento não pode ser futura.')
@@ -232,7 +223,6 @@ async function ultimaData(conn: PoolConnection, id: number): Promise<string | nu
   return (r?.data as string | null) ?? null
 }
 
-/** Estorna (apaga) um recebimento e recalcula o saldo. */
 export async function estornar(id: number, idRecebimento: number) {
   await emTransacao(async conn => {
     const conta = await travarConta(conn, id)
@@ -252,11 +242,6 @@ export async function estornar(id: number, idRecebimento: number) {
   return buscarPorId(id)
 }
 
-/**
- * Cancela uma conta sem recebimentos. Com dinheiro já registrado, cancelar
- * esconderia uma entrada real; é preciso estornar antes. (O original deixava
- * cancelar contas parciais.)
- */
 export async function cancelar(id: number) {
   const atual = await buscarPorId(id)
   if (atual.statusGravado === 'cancelado') throw new AppError('Esta conta já está cancelada.')

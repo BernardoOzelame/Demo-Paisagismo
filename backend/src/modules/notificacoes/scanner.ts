@@ -39,7 +39,6 @@ function mudou(atual: NotificacaoAtiva, desejada: NotificacaoDesejada) {
   return CAMPOS_COMPARADOS.some(c => String(atual[c] ?? '') !== String(desejada[c] ?? ''))
 }
 
-/** Consulta só o que pode gerar aviso: itens pendentes e estoque no limite. */
 async function coletarDesejadas(hoje: string): Promise<NotificacaoDesejada[]> {
   const [contasPagar] = await pool.query<(ContaPagarLinha & RowDataPacket)[]>(
     `SELECT cp.id, cp.descricao, cp.valor, cp.dataVencimento, cat.nome AS categoriaNome
@@ -55,7 +54,6 @@ async function coletarDesejadas(hoje: string): Promise<NotificacaoDesejada[]> {
       WHERE cr.status IN ('pendente', 'parcial') AND cr.dataVencimento < ?`,
     [hoje],
   )
-  // Pré-filtro largo (saldo <= mínimo); a classificação fina fica na regra.
   const [produtos] = await pool.query<(ProdutoLinha & RowDataPacket)[]>(
     `SELECT p.id, p.nome, p.codigo, p.unidadeMedida, p.quantidade, p.quantidadeMin,
             p.controlaEstoque, p.status, p.idProdutoMaster,
@@ -73,23 +71,6 @@ async function coletarDesejadas(hoje: string): Promise<NotificacaoDesejada[]> {
 
 const ehDuplicada = (err: unknown) => (err as { code?: string })?.code === 'ER_DUP_ENTRY'
 
-/**
- * Sincroniza as notificações com o estado atual dos dados:
- * - resolve as que não valem mais (conta paga, estoque reposto, item apagado);
- * - atualiza o texto das que mudaram (sem desfazer a leitura);
- * - cria as que passaram a valer.
- *
- * Idempotente: rodar de novo sem mudança nos dados não grava nada.
- *
- * Resolver e atualizar acontecem numa transação, em ordem de id. As
- * inserções vêm depois, uma por instrução (autocommit), e quem garante que
- * rodadas simultâneas (cron + botão, várias réplicas) não duplicam é o
- * UNIQUE em chaveAtiva: a segunda inserção da mesma chave recebe
- * ER_DUP_ENTRY e é ignorada. Inserir dentro da transação longa fazia as
- * rodadas segurarem bloqueios de verificação de duplicidade umas das outras
- * até o commit, e o InnoDB acusava deadlock. Se uma inserção falhar por outro
- * motivo, a rodada seguinte completa o que faltou.
- */
 export async function reavaliar(agora: Date = new Date()): Promise<ResultadoReavaliacao> {
   const hoje = hojeNoFuso(env().APP_TIMEZONE, agora)
   const desejadas = new Map((await coletarDesejadas(hoje)).map(n => [n.chave, n]))
@@ -134,6 +115,7 @@ export async function reavaliar(agora: Date = new Date()): Promise<ResultadoReav
     conn.release()
   }
 
+  // Inserções fora da transação (dentro dava deadlock); o UNIQUE em chaveAtiva impede duplicatas.
   let criadas = 0
   const novas = [...desejadas.values()]
     .filter(n => !chavesAtivas.has(n.chave))
@@ -147,7 +129,6 @@ export async function reavaliar(agora: Date = new Date()): Promise<ResultadoReav
       )
       criadas++
     } catch (err) {
-      // Outra rodada criou a mesma chave ao mesmo tempo: já está ativa.
       if (!ehDuplicada(err)) throw err
     }
   }

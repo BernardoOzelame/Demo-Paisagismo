@@ -48,7 +48,6 @@ function AjusteEstoqueModal({ produto, onSalvar, onClose }) {
   const saldoAtual = Number(produto?.quantidade ?? 0)
   const qtdNumero = qtd === '' ? null : Number(qtd)
   const qtdValida = qtdNumero !== null && Number.isFinite(qtdNumero)
-    // No balanço, 0 é um saldo final legítimo.
     && (tipo === 'ajuste' ? qtdNumero >= 0 : qtdNumero > 0)
 
   const saldoPrevisto = qtdValida
@@ -59,7 +58,6 @@ function AjusteEstoqueModal({ produto, onSalvar, onClose }) {
         : qtdNumero
     : null
 
-  // O backend recusa saída acima do saldo; avisamos antes de enviar.
   const saidaAcimaDoSaldo = tipo === 'saida' && saldoPrevisto !== null && saldoPrevisto < 0
 
   async function handleSalvar() {

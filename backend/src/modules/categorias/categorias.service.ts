@@ -68,12 +68,6 @@ export async function buscarPorId(id: number) {
   return { ...categoria, subcategorias, produtos }
 }
 
-/**
- * Regras da hierarquia (2 níveis):
- * - o pai precisa existir e ser raiz;
- * - uma categoria não é pai de si mesma;
- * - quem tem subcategorias não pode virar subcategoria.
- */
 async function validarPai(idPai: number | null | undefined, idAtual?: number) {
   if (!idPai) return
   if (idAtual && idPai === idAtual) throw new AppError('Uma categoria não pode ser pai dela mesma.')
@@ -124,7 +118,6 @@ export async function atualizar(id: number, dados: CategoriaAtualizar) {
   return buscarPorId(id)
 }
 
-/** Verificações de uso antes da exclusão; módulos com FK para categorias se registram aqui. */
 const verificacoesDeUso: { tabela: string; rotulo: string; filtro: string }[] = [
   { tabela: 'contasPagar', rotulo: 'conta(s) a pagar', filtro: `status <> 'cancelado'` },
   { tabela: 'contasPagarRecorrencias', rotulo: 'recorrência(s)', filtro: '1 = 1' },

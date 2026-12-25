@@ -4,7 +4,6 @@ import { AppError } from '../../utils/AppError'
 import { idParam } from '../../utils/validacao'
 import * as AnexoService from './anexos.service'
 
-/** Rotas de anexos de um dono, montadas em /<recurso>/:id/anexos. */
 export function criarRotasDeAnexos(dono: AnexoService.DonoAnexo) {
   const rotas = Router({ mergeParams: true })
   const idDono = (req: { params: unknown }) => idParam((req.params as { id?: string }).id)
@@ -32,7 +31,6 @@ export const anexosDoProjetoRoutes = criarRotasDeAnexos(AnexoService.DONOS.proje
 // Só imagens e PDF abrem no navegador; o resto é sempre baixado.
 const EXIBIVEIS_INLINE = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'])
 
-/** Montado em /anexos (rota mantida por compatibilidade com o front-end). */
 export const anexosRoutes = Router()
 
 anexosRoutes.get('/:id/imagem', async (req, res) => {

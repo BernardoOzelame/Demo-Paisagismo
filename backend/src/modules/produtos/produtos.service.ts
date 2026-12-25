@@ -8,10 +8,6 @@ import type { ProdutoAtualizar, ProdutoCriar, ProdutoListar } from './produtos.s
 
 registrarUsoDeCategoria('produtos', 'produto(s)', `status <> 'excluido'`)
 
-/**
- * Produto pai (com variações) não tem saldo próprio: mostra a soma das
- * variações. A situação do estoque é calculada na consulta.
- */
 export const BASE_PRODUTO = `
   SELECT p.id, p.idProdutoMaster, master.nome AS produtoMasterNome,
          p.idCategoria, cat.nome AS categoriaNome,
@@ -67,7 +63,6 @@ export async function listar(filtros: ProdutoListar) {
 
   if (filtros.status) { where.push('p.status = ?'); params.push(filtros.status) }
   if (filtros.idCategoria) {
-    // Categoria raiz inclui as subcategorias
     where.push('(p.idCategoria = ? OR cat.idPai = ?)')
     params.push(filtros.idCategoria, filtros.idCategoria)
   }
@@ -78,7 +73,6 @@ export async function listar(filtros: ProdutoListar) {
   } else if (filtros.vendaveis) {
     where.push(`COALESCE(f.filhosCount, 0) = 0`)
   } else {
-    // Listagem geral: produtos de topo; as variações abrem sob o pai
     where.push('p.idProdutoMaster IS NULL')
   }
 
@@ -122,11 +116,6 @@ async function garantirCodigoLivre(codigo: string | null | undefined, idIgnorar?
   if (dup) throw new AppError(`Já existe um produto com o código "${codigo}".`, 409)
 }
 
-/**
- * Variações têm 1 nível: o pai não pode ser variação de outro, e um produto
- * que já tem variações não pode virar variação. O pai também não pode ter
- * saldo próprio, que ficaria escondido atrás da soma das variações.
- */
 async function validarMaster(idMaster: number | null | undefined, idProprio?: number) {
   if (!idMaster) return
   if (idProprio && idMaster === idProprio) throw new AppError('Um produto não pode ser variação dele mesmo.')
@@ -172,7 +161,6 @@ export async function criar(dados: ProdutoCriar, idUsuario?: number) {
   return buscarPorId(id)
 }
 
-/** INSERT sem validações de unicidade/pai (quem chama já validou). */
 export async function inserirNaTransacao(conn: PoolConnection, dados: ProdutoCriar, idUsuario?: number) {
   const { quantidadeInicial, ...produto } = dados
   const [r] = await conn.query<ResultSetHeader>('INSERT INTO produtos SET ?', [produto])
@@ -202,8 +190,6 @@ export async function duplicar(id: number, manterEstoque: boolean, idUsuario?: n
   if (o.filhosCount > 0) throw new AppError('Produtos com variações não podem ser duplicados; duplique uma variação.')
   return criar({
     nome: `${o.nome} (cópia)`.slice(0, 255),
-    // Código é único: a cópia nasce sem código (o original gerava "-COPY",
-    // que colidia já na segunda duplicação)
     codigo: null,
     descricao: o.descricao,
     nomeCientifico: o.nomeCientifico,
@@ -228,20 +214,13 @@ export async function excluir(id: number) {
   await pool.query(`UPDATE produtos SET status = 'excluido' WHERE id = ?`, [id])
 }
 
-// ─── Estoque ────────────────────────────────────────────────────────────────
-
 export interface ExtrasMovimentacao {
   motivo?: string | null
   idUsuario?: number | null
-  /** Colunas de referência de outros módulos (ex.: idPedido). */
   referencia?: Record<string, number | null>
 }
 
-/**
- * Movimenta o estoque dentro de uma transação já aberta. A linha do produto
- * fica travada (FOR UPDATE) da leitura do saldo até o commit, então duas
- * saídas simultâneas não vendem a mesma unidade. Usada também por pedidos.
- */
+// FOR UPDATE até o commit: duas saídas simultâneas não vendem a mesma unidade
 export async function movimentarNaTransacao(
   conn: PoolConnection,
   idProduto: number,
@@ -289,10 +268,6 @@ export async function movimentar(
   return buscarPorId(idProduto)
 }
 
-/**
- * Desfaz a última movimentação manual. Movimentações geradas por pedido não
- * se desfazem aqui: o certo é cancelar o pedido, que devolve o estoque.
- */
 export async function desfazerUltima(idProduto: number, idMovimentacao: number) {
   await emTransacao(async conn => {
     const [[produto]] = await conn.query<RowDataPacket[]>(

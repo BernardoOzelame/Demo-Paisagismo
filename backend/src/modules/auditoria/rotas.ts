@@ -1,13 +1,5 @@
-/**
- * Mapa "rota HTTP -> evento de auditoria" (puro, testável sem banco).
- *
- * O middleware é montado por recurso (/api/clientes, /api/produtos...), então
- * recebe o recurso (último segmento de req.baseUrl) e o caminho relativo.
- */
-
 export interface Recurso {
   entidade: string
-  /** Tabela lida para montar o antes/depois (só colunas da lista branca são guardadas). */
   tabela: string
 }
 
@@ -35,18 +27,14 @@ export type Acao = (typeof ACOES)[number]
 
 export interface EventoRota extends Recurso {
   acao: Acao
-  /** Id do registro principal (null em criação até a resposta trazer o id, ou em ações de coleção). */
   idEntidade: number | null
-  /** Id de um sub-registro (recebimento, movimentação, anexo). */
   idSubRegistro: number | null
-  /** Se vale ler o registro antes/depois para montar o diff. */
   comInstantaneo: boolean
 }
 
 const METODOS_MUTACAO = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const ehId = (s: string | undefined) => !!s && /^[1-9]\d{0,9}$/.test(s)
 
-/** Ações sobre um registro: método + caminho depois do id. */
 function acaoDoRegistro(metodo: string, resto: string[]): { acao: Acao; sub: string | undefined } | null {
   const [, b, c] = resto
   const chave = `${metodo} ${resto.map(s => (ehId(s) ? ':id' : s)).join('/')}`
@@ -71,7 +59,6 @@ function acaoDoRegistro(metodo: string, resto: string[]): { acao: Acao; sub: str
   }
 }
 
-/** Ações sem id: criação e operações de coleção. */
 function acaoDaColecao(metodo: string, resto: string[]): Acao | null {
   const chave = `${metodo} ${resto.join('/')}`
   if (chave === 'POST ') return 'CRIAR'
@@ -80,13 +67,8 @@ function acaoDaColecao(metodo: string, resto: string[]): Acao | null {
   return null
 }
 
-/** Ações em que o registro principal muda e um diff ajuda a entender o que houve. */
 const SEM_INSTANTANEO = new Set<Acao>(['ANEXO_ADICIONADO', 'ANEXO_REMOVIDO', 'IMAGEM_WIKIPEDIA', 'DUPLICAR', 'GERAR_CONTAS', 'IMPORTAR'])
 
-/**
- * Traduz método + recurso + caminho em evento. Null quando a rota não é
- * auditada (GET, recurso desconhecido, caminho não mapeado).
- */
 export function resolverEvento(metodo: string, recurso: string, caminho: string): EventoRota | null {
   const m = metodo.toUpperCase()
   if (!METODOS_MUTACAO.has(m)) return null

@@ -7,7 +7,6 @@ const email = z
   .toLowerCase()
   .pipe(z.email('E-mail inválido.').max(255))
 
-// O original aceitava qualquer senha não vazia (inclusive "1")
 const senha = z
   .string({ error: 'Senha é obrigatória.' })
   .min(8, 'A senha deve ter pelo menos 8 caracteres.')
@@ -25,7 +24,6 @@ export const usuarioCriarSchema = z.object({ ...campos, status: campos.status.de
 export const usuarioAtualizarSchema = z
   .object({
     ...campos,
-    // Senha vazia na edição significa "não alterar"
     senha: z.preprocess(v => (v === '' || v == null ? undefined : v), senha.optional()),
   })
   .partial()

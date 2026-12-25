@@ -38,7 +38,6 @@ const DetalhePedido = lazy(() => import('@/pages/pedidos/DetalhePedido'))
 const ImprimirPedido = lazy(() => import('@/pages/pedidos/ImprimirPedido'))
 const Auditoria = lazy(() => import('@/pages/auditoria/Auditoria'))
 
-// Cada página vira um chunk separado, carregado na primeira visita.
 function Carregando() {
   return (
     <div className="flex items-center justify-center h-64">
@@ -110,7 +109,6 @@ export default function App() {
             <Route path="auditoria" element={<Auditoria />} />
           </Route>
 
-          {/* Impressões ficam fora do AppLayout (sem sidebar), mas exigem login */}
           <Route path="/orcamentos/:id/imprimir" element={<RotaProtegida><ImprimirOrcamento /></RotaProtegida>} />
           <Route path="/pedidos/:id/imprimir" element={<RotaProtegida><ImprimirPedido /></RotaProtegida>} />
 

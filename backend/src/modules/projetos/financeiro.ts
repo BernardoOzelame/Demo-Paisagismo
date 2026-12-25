@@ -1,18 +1,9 @@
-/**
- * Resumo financeiro de um projeto a partir das suas contas a receber.
- *
- * O original somava `valor` inteiro por status: uma conta parcial contava
- * tudo como "a receber" (o que já tinha entrado sumia de "recebido") e o
- * atraso usava CURDATE(), no fuso do servidor do banco. Aqui contam o que de
- * fato entrou (`valorRecebido`) e o saldo em aberto, em centavos inteiros.
- */
 import { paraCentavos, paraReais } from '../contasReceber/saldo'
 
 export interface ContaDoProjeto {
   valor: number
   valorRecebido: number
   dataVencimento: string
-  /** Status gravado (sem o 'atrasado' calculado). */
   statusGravado: 'pendente' | 'parcial' | 'recebido' | 'cancelado'
 }
 

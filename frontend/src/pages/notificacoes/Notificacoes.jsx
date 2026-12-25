@@ -37,7 +37,6 @@ function FilterChip({ active, onClick, children }) {
     )
 }
 
-// ─── Componente principal ─────────────────────────────────────
 export default function Notificacoes() {
     const navigate = useNavigate()
     const toast = useToast()
@@ -68,7 +67,6 @@ export default function Notificacoes() {
 
     useEffect(() => { carregar() }, [carregar])
     useEffect(() => { setPage(1) }, [filtroStatus, filtroLeitura])
-    // Mudanças feitas pelo sino (ou por esta página) recarregam a lista sem piscar
     const carregarRef = useRef(carregar)
     useEffect(() => { carregarRef.current = carregar }, [carregar])
     useEffect(() => {
@@ -109,7 +107,6 @@ export default function Notificacoes() {
                 title: 'Notificações reavaliadas',
                 description: partes.length ? partes.join(' · ') : 'Nenhuma alteração',
             })
-            // Lista e contador recarregam sozinhos: o contexto avisa via `versao`
         } catch {
             toast({ title: 'Não foi possível reavaliar', variant: 'destructive' })
         } finally {
@@ -122,7 +119,6 @@ export default function Notificacoes() {
 
     return (
         <div className="flex flex-col h-full overflow-hidden">
-            {/* Header */}
             <div className="flex items-center justify-between px-6 py-5 border-b border-border" style={{ height: '79px' }}>
                 <div>
                     <h1 className="text-lg font-semibold leading-none">Notificações</h1>
@@ -143,7 +139,6 @@ export default function Notificacoes() {
                 </div>
             </div>
 
-            {/* Filtros */}
             <div className="flex flex-col border-b border-border bg-card/50 py-2">
                 <div className="flex items-center px-6 py-2 gap-3 overflow-x-auto">
                     <span className="text-[12px] text-muted-foreground whitespace-nowrap w-14">Status</span>
@@ -163,7 +158,6 @@ export default function Notificacoes() {
                 </div>
             </div>
 
-            {/* Lista */}
             <div className="flex-1 min-h-0 overflow-auto px-6 pb-4 mt-4">
                 {loading ? (
                     <div className="space-y-2">
@@ -247,7 +241,6 @@ export default function Notificacoes() {
                 )}
             </div>
 
-            {/* Paginação */}
             {totalPages > 1 && (
                 <div className="flex items-center justify-between px-6 py-3 border-t border-border">
                     <p className="text-xs text-muted-foreground">

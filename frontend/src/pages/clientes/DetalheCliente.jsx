@@ -58,7 +58,6 @@ export default function DetalheCliente() {
                 navigate('/clientes')
             })
             .finally(() => setLoading(false))
-    // Recarrega só quando o id muda (toast/navigate não precisam disparar nova busca)
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id])
 
@@ -73,7 +72,6 @@ export default function DetalheCliente() {
 
     return (
         <div className="min-h-screen bg-background">
-            {/* Header */}
             <div className="sticky top-0 z-20 bg-background/80 backdrop-blur border-b border-border">
                 <div className="flex items-center justify-between px-6 h-14" style={{ height: '78px' }}>
                     <div className="flex items-center gap-3">
@@ -101,10 +99,8 @@ export default function DetalheCliente() {
 
             <div className="max-w-6xl mx-auto px-6 py-6 grid grid-cols-3 gap-5">
 
-                {/* ── Coluna principal ── */}
                 <div className="col-span-2 space-y-5">
 
-                    {/* Contatos */}
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
@@ -144,7 +140,6 @@ export default function DetalheCliente() {
                         </CardContent>
                     </Card>
 
-                    {/* Projetos */}
                     <Card>
                         <CardHeader>
                             <div className="flex items-center justify-between">
@@ -180,7 +175,6 @@ export default function DetalheCliente() {
                         </CardContent>
                     </Card>
 
-                    {/* Endereços */}
                     {cliente.enderecos?.length > 0 && (
                         <Card>
                             <CardHeader>
@@ -209,7 +203,6 @@ export default function DetalheCliente() {
                         </Card>
                     )}
 
-                    {/* Observação */}
                     {cliente.observacao && (
                         <Card>
                             <CardHeader>
@@ -225,7 +218,6 @@ export default function DetalheCliente() {
                     )}
                 </div>
 
-                {/* ── Sidebar ── */}
                 <div className="space-y-5">
                     <Card>
                         <CardContent className="pt-5 space-y-3">
@@ -249,7 +241,6 @@ export default function DetalheCliente() {
     )
 }
 
-// Últimos pedidos do cliente (card compacto da sidebar)
 function PedidosCliente({ idCliente }) {
     const navigate = useNavigate()
     const [pedidos, setPedidos] = useState(null)

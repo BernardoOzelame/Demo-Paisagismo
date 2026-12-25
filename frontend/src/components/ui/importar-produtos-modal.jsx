@@ -28,8 +28,6 @@ function ImportarProdutosModal({ onClose, onImportado }) {
   async function baixarModelo() {
     setBaixando(true)
     try {
-      // O modelo é gerado no backend já com as categorias cadastradas nos
-      // dropdowns; por isso não é um arquivo estático.
       const { data } = await api.get('/produtos/importar/modelo', { responseType: 'blob' })
       const url = URL.createObjectURL(data)
       const link = document.createElement('a')
@@ -49,7 +47,6 @@ function ImportarProdutosModal({ onClose, onImportado }) {
   function selecionarArquivo(evento) {
     setArquivo(evento.target.files?.[0] ?? null)
     limparErros()
-    // Permite escolher o mesmo arquivo de novo depois de corrigi-lo.
     evento.target.value = ''
   }
 
@@ -70,8 +67,6 @@ function ImportarProdutosModal({ onClose, onImportado }) {
       })
       onImportado?.()
     } catch (err) {
-      // 422: planilha com erros de validação. Vem { total, importados: 0, erros: [...] },
-      // sem o campo `erro`; nada foi importado.
       const resposta = err.response?.data
       const listaErros = Array.isArray(resposta?.erros) ? resposta.erros : []
       setErros(listaErros)
@@ -94,7 +89,6 @@ function ImportarProdutosModal({ onClose, onImportado }) {
       width="max-w-xl"
     >
       <div className="space-y-4">
-        {/* Passo 1: modelo */}
         <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-secondary/40">
           <FileSpreadsheet className="h-4 w-4 text-brand-600 shrink-0" />
           <div className="flex-1 min-w-0">
@@ -109,7 +103,6 @@ function ImportarProdutosModal({ onClose, onImportado }) {
           </Button>
         </div>
 
-        {/* Passo 2: arquivo */}
         <div className="space-y-2">
           <p className="text-sm font-medium">2. Envie a planilha preenchida</p>
 
@@ -150,7 +143,6 @@ function ImportarProdutosModal({ onClose, onImportado }) {
           </p>
         </div>
 
-        {/* Erros de validação, linha a linha */}
         {mensagemErro && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-3">
             <div className="flex items-start gap-2">

@@ -56,13 +56,11 @@ export async function atualizar(id: number, alteracoes: RecorrenciaAtualizar) {
   return buscarPorId(id)
 }
 
-/** As contas já geradas permanecem (FK com ON DELETE SET NULL). */
 export async function excluir(id: number) {
   await buscarPorId(id)
   await pool.query('DELETE FROM contasPagarRecorrencias WHERE id = ?', [id])
 }
 
-/** Usado pelo cron, pela inicialização e pelo botão "gerar agora". */
 export async function gerarContasPendentes(id?: number): Promise<ResultadoGeracao> {
   const hoje = hojeNoFuso(env().APP_TIMEZONE)
   const recorrencias = await buscarRecorrenciasAtivas(pool, id)

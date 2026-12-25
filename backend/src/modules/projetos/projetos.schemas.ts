@@ -17,9 +17,6 @@ const ufOpcional = z.preprocess(
   z.string().length(2, 'UF deve ter 2 letras.').nullish(),
 )
 
-// Sem `status`, `dataFim` e `id`: status só muda por PATCH /:id/status (com
-// as regras de transição) e a data de fim acompanha o status. O original
-// gravava req.body inteiro (`INSERT ... SET ?`), inclusive status 'excluido'.
 const campos = {
   nome: textoObrigatorio(255, 'Nome'),
   descricao: textoOpcional(5000),

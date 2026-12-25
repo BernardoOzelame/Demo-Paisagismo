@@ -1,16 +1,5 @@
 import type { Knex } from 'knex'
 
-/**
- * Produtos (com variações de 1 nível) e estoque.
- *
- * Diferenças em relação ao original:
- * - o saldo fica no próprio produto (o original tinha uma tabela `estoque`
- *   1:1 que podia faltar, e aí ajuste e venda quebravam);
- * - CHECK impede saldo negativo mesmo se algum caminho esquecer a regra;
- * - cada movimentação guarda saldo anterior e posterior, além do delta com
- *   sinal: desfazer é aplicar o inverso, sem adivinhar pela ordem de datas;
- * - anexos ganham a coluna idProduto (FK real) em vez do par polimórfico.
- */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable('produtos', t => {
     t.increments('id')
@@ -46,7 +35,7 @@ export async function up(knex: Knex): Promise<void> {
     t.integer('idProduto').unsigned().notNullable()
       .references('id').inTable('produtos').onDelete('CASCADE')
     t.enu('tipo', ['entrada', 'saida', 'ajuste']).notNullable()
-    t.decimal('quantidade', 12, 3).notNullable() // delta com sinal
+    t.decimal('quantidade', 12, 3).notNullable()
     t.decimal('saldoAnterior', 12, 3).notNullable()
     t.decimal('saldoApos', 12, 3).notNullable()
     t.string('motivo', 150).nullable()
@@ -56,8 +45,6 @@ export async function up(knex: Knex): Promise<void> {
     t.index(['idProduto', 'id'], 'idx_mov_estoque_produto')
   })
 
-  // Anexos passam a ter um dono entre vários; "exatamente um" é regra do
-  // serviço (o MySQL não aceita CHECK em colunas com ação de FK em cascata).
   await knex.raw('ALTER TABLE anexos MODIFY idContaPagar INT UNSIGNED NULL')
   await knex.schema.alterTable('anexos', t => {
     t.integer('idProduto').unsigned().nullable().after('idContaPagar')

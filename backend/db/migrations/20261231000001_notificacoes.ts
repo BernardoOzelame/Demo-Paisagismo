@@ -1,21 +1,5 @@
 import type { Knex } from 'knex'
 
-/**
- * Notificações automáticas (alertas de vencimento e de estoque) e a leitura
- * de cada usuário.
- *
- * Diferenças em relação ao original:
- * - "no máximo uma notificação ATIVA por chave" é garantido pelo banco: a
- *   coluna gerada `chaveAtiva` vale a chave enquanto status = 'ativa' e NULL
- *   depois de resolvida (o UNIQUE ignora NULLs). O histórico resolvido fica,
- *   e uma recaída vira uma notificação nova, não lida. O original tinha
- *   UNIQUE na chave inteira e reaproveitava a linha com SELECT + INSERT sem
- *   tratar a corrida;
- * - entidade/idEntidade são colunas simples, sem FK para as tabelas de
- *   negócio: apagar uma conta ou um produto nunca é bloqueado por uma
- *   notificação (o scanner resolve a que ficou órfã na próxima rodada);
- * - a leitura tem FK para o usuário (CASCADE), o original não tinha.
- */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable('notificacoes', t => {
     t.increments('id')

@@ -9,7 +9,6 @@ recorrenciasRoutes.get('/', async (req, res) => {
   res.json(await RecorrenciaService.listar(validar(recorrenciaListarSchema, req.query)))
 })
 
-// Gera as contas devidas de todas as recorrências ativas
 recorrenciasRoutes.post('/gerar', async (_req, res) => {
   res.json(await RecorrenciaService.gerarContasPendentes())
 })
@@ -32,7 +31,6 @@ recorrenciasRoutes.delete('/:id', async (req, res) => {
   res.status(204).send()
 })
 
-// Gera apenas desta recorrência
 recorrenciasRoutes.post('/:id/gerar', async (req, res) => {
   res.json(await RecorrenciaService.gerarContasPendentes(idParam(req.params.id)))
 })

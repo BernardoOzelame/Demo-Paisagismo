@@ -7,8 +7,7 @@ const valor = z.coerce
   .max(99_999_999.99, 'Valor muito alto.')
   .transform(v => Math.round(v * 100) / 100)
 
-// Note a ausência de `status`, `idRecorrencia` e `dataPagamento`: essas colunas
-// só mudam pelos fluxos próprios (quitar, cancelar, motor de recorrência).
+// Sem status, idRecorrencia e dataPagamento: só mudam pelos fluxos próprios.
 const campos = {
   descricao: textoObrigatorio(250, 'Descrição'),
   valor,
@@ -26,8 +25,6 @@ export const contaQuitarSchema = z.object({
 
 export const STATUS_CONTA = ['pendente', 'atrasado', 'pago', 'cancelado'] as const
 
-// Filtro extra da listagem: 'emAberto' = pendente, vencida ou não (o card do
-// dashboard usa com `dataFim` = hoje + 7 dias).
 export const FILTROS_STATUS_CONTA = [...STATUS_CONTA, 'emAberto'] as const
 
 export const contaListarSchema = z.object({

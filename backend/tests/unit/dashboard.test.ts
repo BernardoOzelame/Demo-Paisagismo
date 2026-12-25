@@ -8,7 +8,6 @@ describe('filtrosDashboard', () => {
     expect(f.limiteAlerta).toBe('2026-12-17')
     expect(f.contasReceberAlerta).toEqual({ status: 'emAberto', dataFim: '2026-12-17' })
     expect(f.contasPagarAlerta).toEqual({ status: 'emAberto', dataFim: '2026-12-17' })
-    // sem dataInicio: as vencidas entram
     expect(f.contasReceberAlerta).not.toHaveProperty('dataInicio')
   })
 
@@ -19,7 +18,6 @@ describe('filtrosDashboard', () => {
   })
 
   it('não depende do fuso do processo: só aritmética de calendário', () => {
-    // 2026-03-08 é início do horário de verão nos EUA; o resultado não muda
     expect(filtrosDashboard('2026-03-05').limiteAlerta).toBe('2026-03-12')
     expect(filtrosDashboard('2026-11-01').limiteAlerta).toBe('2026-11-08')
   })

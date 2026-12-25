@@ -55,7 +55,7 @@ export default function NovoOrcamento() {
   const [loading, setLoading] = useState(isEdit)
   const [salvando, setSalvando] = useState(false)
   const [errors, setErrors] = useState({})
-  const [bloqueado, setBloqueado] = useState(null) // orçamento convertido: { idPedido }
+  const [bloqueado, setBloqueado] = useState(null)
 
   const hoje = hojeIso()
   const [cliente, setCliente] = useState(null)

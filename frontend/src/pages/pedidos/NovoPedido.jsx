@@ -43,7 +43,6 @@ export default function NovoPedido() {
     setItens(prev => {
       const existente = prev.find(i => i.idProduto === produto.id)
       if (existente) {
-        // Produto repetido soma na quantidade em vez de abrir outra linha
         return prev.map(i => i.idProduto === produto.id
           ? { ...i, quantidade: String((Number(i.quantidade) || 0) + 1) }
           : i)

@@ -19,10 +19,8 @@ const ENDERECO_VAZIO = {
     bairro: '', cidade: '', uf: '',
 }
 
-// Mesmas regras do endpoint /projetos/:id/anexos no backend
 const MAX_ANEXOS_PROJETO = 10
 
-// ─── Busca de CEP ─────────────────────────────────────────────
 async function buscarCep(cep, onSuccess, onError) {
     const limpo = cep.replace(/\D/g, '')
     if (limpo.length !== 8) return
@@ -41,7 +39,6 @@ async function buscarCep(cep, onSuccess, onError) {
     }
 }
 
-// ─── Componente principal ─────────────────────────────────────
 export default function NovoProjeto() {
     const { id } = useParams()
     const navigate = useNavigate()
@@ -49,7 +46,6 @@ export default function NovoProjeto() {
     const isEdit = Boolean(id)
     const anexosRef = useRef(null)
     const [searchParams] = useSearchParams()
-    // Vindo da ficha de um cliente (?idCliente=), o projeto já nasce com ele vinculado
     const idClienteInicial = isEdit ? null : (Number(searchParams.get('idCliente')) || null)
 
     const [loading, setLoading] = useState(isEdit)
@@ -63,7 +59,6 @@ export default function NovoProjeto() {
     const [dataPrevistaFim, setDataPrevistaFim] = useState('')
     const [endereco, setEndereco] = useState(ENDERECO_VAZIO)
     const [clientes, setClientes] = useState([])
-    // Trocar a key remonta o ClienteSearch, limpando o campo após cada vínculo
     const [buscaKey, setBuscaKey] = useState(0)
 
     useEffect(() => {
@@ -140,7 +135,6 @@ export default function NovoProjeto() {
         if (!validar()) return
         setSalvando(true)
         try {
-            // Strings vazias viram null no backend; o CEP vai só com dígitos
             const payload = {
                 nome: nome.trim(),
                 descricao: descricao || null,
@@ -209,7 +203,6 @@ export default function NovoProjeto() {
             </div>
 
             <div className="max-w-6xl mx-auto px-6 py-6 space-y-5">
-                {/* Dados do projeto */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
@@ -269,7 +262,6 @@ export default function NovoProjeto() {
                     </CardContent>
                 </Card>
 
-                {/* Clientes */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
@@ -308,7 +300,6 @@ export default function NovoProjeto() {
                     </CardContent>
                 </Card>
 
-                {/* Endereço da obra */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">

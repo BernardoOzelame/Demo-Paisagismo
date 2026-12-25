@@ -4,15 +4,7 @@ import { AppError } from '../../utils/AppError'
 import { normalizarPaginacao } from '../../utils/paginacao'
 import type { NotificacaoListar } from './notificacoes.schemas'
 
-/**
- * Leitura e marcação de leitura. Nada aqui grava nas notificações em si:
- * quem cria, atualiza e resolve é o scanner. As notificações valem para
- * todos os usuários; a leitura é por usuário.
- *
- * Datas saem em ISO (UTC): UNIX_TIMESTAMP interpreta o DATETIME no mesmo fuso
- * da sessão que o gravou com NOW(), então o instante é exato mesmo com o
- * banco em UTC e o navegador em -03:00.
- */
+// UNIX_TIMESTAMP usa o fuso da sessão, o mesmo do NOW() que gravou: o instante sai exato.
 const iso = (segundos: unknown) => (segundos == null ? null : new Date(Number(segundos) * 1000).toISOString())
 
 interface LinhaNotificacao extends RowDataPacket {
@@ -58,7 +50,6 @@ export async function listar(idUsuario: number, filtros: NotificacaoListar) {
   return { dados, total: Number(contagem?.total ?? 0), page, limit }
 }
 
-/** Contadores do sino: só notificações ativas. */
 export async function resumo(idUsuario: number) {
   const [[r]] = await pool.query<RowDataPacket[]>(
     `SELECT COUNT(*) AS totalAtivas,
@@ -76,11 +67,6 @@ export async function resumo(idUsuario: number) {
   }
 }
 
-/**
- * Idempotente: marcar de novo mantém a data da primeira leitura. O
- * INSERT ... SELECT só insere se a notificação existe, então um id qualquer
- * vira 404 em vez de erro de FK.
- */
 export async function marcarComoLida(id: number, idUsuario: number) {
   const [r] = await pool.query<ResultSetHeader>(
     `INSERT INTO notificacoesLeituras (idNotificacao, idUsuario, lida_em)
@@ -95,7 +81,6 @@ export async function marcarComoLida(id: number, idUsuario: number) {
   return { id, lida: true }
 }
 
-/** Marca todas as ativas como lidas para o usuário; devolve quantas eram não lidas. */
 export async function marcarTodasComoLidas(idUsuario: number) {
   const [r] = await pool.query<ResultSetHeader>(
     `INSERT INTO notificacoesLeituras (idNotificacao, idUsuario, lida_em)

@@ -15,7 +15,6 @@ export async function autenticar(req: Request, _res: Response, next: NextFunctio
     throw new AppError('Token inválido ou expirado.', 401)
   }
 
-  // Desativar um usuário revoga o acesso mesmo com token ainda válido.
   if (!(await usuarioAtivo(payload.id))) throw new AppError('Usuário inativo ou removido.', 401)
 
   req.usuario = { id: payload.id, nome: payload.nome, email: payload.email }

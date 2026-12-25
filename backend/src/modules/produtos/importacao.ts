@@ -1,9 +1,3 @@
-/**
- * Importação de produtos por planilha .xlsx (modelo gerado pelo próprio
- * sistema). Tudo é validado antes de gravar, e a gravação acontece numa única
- * transação: ou entram todas as linhas, ou nenhuma. (O original gravava linha
- * a linha e, numa falha no meio, deixava parte da planilha importada.)
- */
 import ExcelJS from 'exceljs'
 import type { RowDataPacket } from 'mysql2/promise'
 import { pool } from '../../config/db'
@@ -39,8 +33,6 @@ const COLUNAS: { chave: Chave; titulo: string; largura: number; formato?: string
   { chave: 'descricao', titulo: 'Descrição', largura: 42 },
 ]
 
-// ─── Conversão de células ────────────────────────────────────────────────────
-
 export function normalizar(valor: unknown): string {
   return String(valor ?? '')
     .normalize('NFD')
@@ -49,7 +41,6 @@ export function normalizar(valor: unknown): string {
     .replace(/[^a-z0-9]/g, '')
 }
 
-/** O ExcelJS devolve objeto em célula de fórmula, hyperlink e texto rico. */
 function valorCelula(valor: unknown): unknown {
   if (valor === null || valor === undefined) return null
   if (valor instanceof Date) return valor
@@ -69,7 +60,6 @@ export function paraTexto(valor: unknown): string {
   return bruto === null || bruto === undefined ? '' : String(bruto).trim()
 }
 
-/** Número do Excel ou texto BR ("1.234,56") / US ("1234.56"). null = vazio, NaN = inválido. */
 export function paraNumero(valor: unknown): number | null {
   const bruto = valorCelula(valor)
   if (bruto === null || bruto === undefined || bruto === '') return null
@@ -91,8 +81,6 @@ export function paraBooleano(valor: unknown): boolean | null {
   if (['nao', 'n', 'false', 'falso', '0'].includes(texto)) return false
   return null
 }
-
-// ─── Modelo ──────────────────────────────────────────────────────────────────
 
 export async function gerarModelo(): Promise<Buffer> {
   const [categorias] = await pool.query<RowDataPacket[]>(
@@ -120,10 +108,7 @@ export async function gerarModelo(): Promise<Buffer> {
   listas.getColumn(3).values = ['Sim/Não', 'Sim', 'Não']
   listas.getColumn(4).values = ['Status', ...STATUS]
 
-  // Uma validação por intervalo da coluna, e não por célula: ao juntar células
-  // soltas, o ExcelJS ordena os endereços como texto ("D10" antes de "D2") e
-  // gera intervalos sobrepostos (D10:D500 e D2:D500), que o Excel considera
-  // conteúdo corrompido e pede para "reparar" o arquivo.
+  // Uma validação por coluna, não por célula: o ExcelJS gera intervalos sobrepostos e o Excel acusa arquivo corrompido
   const validacoes = (aba as unknown as { dataValidations: { add(intervalo: string, v: ExcelJS.DataValidation): void } }).dataValidations
   const validar = (chave: Chave, formula: string, mensagem: string) => {
     const letra = aba.getColumn(COLUNAS.findIndex(c => c.chave === chave) + 1).letter
@@ -167,11 +152,8 @@ export async function gerarModelo(): Promise<Buffer> {
   return Buffer.from(await wb.xlsx.writeBuffer())
 }
 
-// ─── Importação ──────────────────────────────────────────────────────────────
-
 interface Referencias {
   porCategoria: Map<string, number[]>
-  /** código normalizado -> produto existente */
   porCodigo: Map<string, { id: number; ehVariacao: boolean; temSaldo: boolean }>
 }
 

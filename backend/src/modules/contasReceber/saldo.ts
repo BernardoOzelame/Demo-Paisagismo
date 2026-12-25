@@ -1,9 +1,3 @@
-/**
- * Regras de saldo das contas a receber, sem banco: recebimento parcial,
- * quitação e estorno. Toda a conta é feita em centavos inteiros, porque
- * 0.1 + 0.2 !== 0.3 em ponto flutuante, e uma diferença de 1 centavo
- * deixaria uma conta "parcial" para sempre.
- */
 import { AppError } from '../../utils/AppError'
 
 export type StatusGravado = 'pendente' | 'parcial' | 'recebido' | 'cancelado'
@@ -14,13 +8,13 @@ export interface SituacaoConta {
   status: StatusGravado
 }
 
+// Tudo em centavos inteiros: com ponto flutuante sobrariam saldos de 1 centavo.
 export const paraCentavos = (reais: number) => Math.round(Number(reais) * 100)
 export const paraReais = (centavos: number) => centavos / 100
 
 const formatarReais = (centavos: number) =>
   paraReais(centavos).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-/** Status que resulta de um total recebido. */
 export function statusPorRecebido(valorCentavos: number, recebidoCentavos: number): Exclude<StatusGravado, 'cancelado'> {
   if (recebidoCentavos <= 0) return 'pendente'
   if (recebidoCentavos >= valorCentavos) return 'recebido'
@@ -38,11 +32,6 @@ export interface PlanoRecebimento {
   quitou: boolean
 }
 
-/**
- * Calcula o efeito de um recebimento. Sem `valorSolicitado`, recebe o saldo
- * inteiro. Recusa valores acima do saldo: o excedente não tem para onde ir
- * (não existe "crédito do cliente" neste sistema).
- */
 export function planejarRecebimento(conta: SituacaoConta, valorSolicitado?: number | null): PlanoRecebimento {
   if (conta.status === 'cancelado') throw new AppError('Esta conta está cancelada.')
   if (conta.status === 'recebido') throw new AppError('Esta conta já foi totalmente recebida.')
@@ -68,7 +57,6 @@ export function planejarRecebimento(conta: SituacaoConta, valorSolicitado?: numb
   }
 }
 
-/** Efeito de estornar (apagar) um recebimento já registrado. */
 export function planejarEstorno(conta: SituacaoConta, valorEstornado: number) {
   if (conta.status === 'cancelado') throw new AppError('Esta conta está cancelada.')
   const valor = paraCentavos(conta.valor)

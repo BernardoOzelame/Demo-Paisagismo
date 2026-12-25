@@ -1,8 +1,3 @@
-/**
- * Orçamentos e pedidos no MySQL real: conversão (inclusive simultânea),
- * baixa e devolução de estoque, parcelas como contas a receber e a disputa
- * pela última unidade. Roda com TEST_DB=1 (ver recorrencias.mysql.test.ts).
- */
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -59,7 +54,7 @@ describe.skipIf(!habilitado)('orçamentos e pedidos no MySQL', () => {
     const [[p]] = await pool.query<RowDataPacket[]>('SELECT quantidade FROM produtos WHERE id = ?', [id])
     const [[m]] = await pool.query<RowDataPacket[]>(
       'SELECT COALESCE(SUM(quantidade), 0) AS soma FROM movimentacoesEstoque WHERE idProduto = ?', [id])
-    expect(Number(p!.quantidade)).toBe(Number(m!.soma)) // saldo = soma das movimentações
+    expect(Number(p!.quantidade)).toBe(Number(m!.soma))
     return Number(p!.quantidade)
   }
 
@@ -89,7 +84,7 @@ describe.skipIf(!habilitado)('orçamentos e pedidos no MySQL', () => {
     expect(p.itens.map(i => i.precoUnitario)).toEqual([79.9, 85])
     expect(await estoque(planta.id)).toBe(7)
     const [movs] = await pool.query<RowDataPacket[]>('SELECT idProduto, tipo, quantidade FROM movimentacoesEstoque WHERE idPedido = ?', [p.id])
-    expect(movs).toEqual([{ idProduto: planta.id, tipo: 'saida', quantidade: -3 }]) // serviço não movimenta
+    expect(movs).toEqual([{ idProduto: planta.id, tipo: 'saida', quantidade: -3 }])
     expect(p.parcelas).toHaveLength(1)
     expect(p.parcelas[0]).toMatchObject({ valor: 409.7, descricao: `Pedido #${p.id} - Pagamento à vista` })
   })
@@ -100,7 +95,6 @@ describe.skipIf(!habilitado)('orçamentos e pedidos no MySQL', () => {
       descontoTipo: 'percentual', descontoValor: 10,
       pagamento: { forma: 'boleto', vencimentos: ['2030-01-10', '2030-02-10', '2030-03-10'], receberAgora: false, observacao: null },
     })
-    // 100,02 - 10% (10,00) = 90,02 → 30,00 + 30,00 + 30,02
     expect(p).toMatchObject({ subtotal: 100.02, desconto: 10, total: 90.02 })
     expect(p.parcelas.map(x => x.valor)).toEqual([30, 30, 30.02])
     const [linhas] = await pool.query<RowDataPacket[]>(
@@ -112,9 +106,7 @@ describe.skipIf(!habilitado)('orçamentos e pedidos no MySQL', () => {
     const prod = await novoProduto({ quantidadeInicial: 2 })
     const p = await novoPedido([{ idProduto: prod.id, quantidade: 1 }], { pagamento: aVista(true) })
     expect(p).toMatchObject({ status: 'atendido', statusGravado: 'aguardandoPagamento', statusPagamento: 'pago', totalRecebido: 10 })
-    // Atendido por pagamento: trocar a situação não teria efeito, então é recusado
     await expect(pedidos.atualizarStatus(p.id, 'emAberto')).rejects.toThrow(/estorne um recebimento/i)
-    // Estornar o recebimento volta o pedido para aguardando
     const conta = await contas.buscarPorId(p.parcelas[0]!.id)
     await contas.estornar(conta.id, (conta.recebimentos[0] as { id: number }).id)
     expect(await pedidos.buscarPorId(p.id)).toMatchObject({ status: 'aguardandoPagamento', statusPagamento: 'pendente' })
@@ -215,7 +207,7 @@ describe.skipIf(!habilitado)('orçamentos e pedidos no MySQL', () => {
     const o = await novoOrcamento([{ idProduto: prod.id, quantidade: 2 }], { descontoTipo: 'percentual', descontoValor: 50 })
     expect(o).toMatchObject({ status: 'aprovado', subtotal: 40, desconto: 20, total: 20 })
 
-    await produtos.atualizar(prod.id, { precoVenda: 25 }) // preço mudou depois do orçamento
+    await produtos.atualizar(prod.id, { precoVenda: 25 })
     const p = await orcamentos.converter(o.id, { pagamento: aVista(), observacao: null })
     expect(p).toMatchObject({ idOrcamento: o.id, subtotal: 50, desconto: 25, total: 25 })
     expect(await estoque(prod.id)).toBe(8)
@@ -267,7 +259,6 @@ describe.skipIf(!habilitado)('orçamentos e pedidos no MySQL', () => {
     expect(o.vencido).toBe(true)
     const { dados } = await orcamentos.listar({ status: 'vencido', idCliente })
     expect(dados.map(d => d.id)).toContain(o.id)
-    // A listagem também devolve booleano (0/1 viraria um "0" na tela)
     expect(dados.find(d => d.id === o.id)!.vencido).toBe(true)
     await orcamentos.atualizarStatus(o.id, 'cancelado')
     expect((await orcamentos.buscarPorId(o.id)).vencido).toBe(false)

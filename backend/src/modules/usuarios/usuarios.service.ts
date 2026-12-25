@@ -69,7 +69,6 @@ export async function atualizar(id: number, dados: UsuarioAtualizar, idUsuarioLo
   const alteracoes = { ...resto, ...(senha ? { senha: await bcrypt.hash(senha, 10) } : {}) }
   if (Object.keys(alteracoes).length) {
     await pool.query('UPDATE usuarios SET ? WHERE id = ?', [alteracoes, id])
-    // Desativação ou troca de senha valem na hora, sem esperar o cache expirar
     if (alteracoes.status === 'inativo' || senha) invalidarCacheUsuario(id)
   }
   return buscarPorId(id)

@@ -13,7 +13,6 @@ const loginSchema = z.object({
   senha: z.string({ error: 'Senha é obrigatória.' }).min(1, 'Senha é obrigatória.').max(200),
 })
 
-// Proteção contra força bruta: 10 tentativas por IP a cada 15 minutos.
 const limiteLogin = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -31,8 +30,6 @@ authRoutes.post('/login', limiteLogin, async (req, res) => {
   try {
     resultado = await AuthService.login(email, senha)
   } catch (err) {
-    // Só o e-mail informado (truncado); a senha nunca. O rate limit acima
-    // limita quantos registros de falha um mesmo IP consegue gerar.
     if (err instanceof AppError && err.statusCode === 401) {
       await registrar({ ...contextoDe(req), acao: 'LOGIN_FALHA', entidade: 'usuario', resumo: null, extras: { email: truncar(email, 100) } })
     }

@@ -7,7 +7,7 @@ interface ErroMysql extends Error {
   code?: string
 }
 
-// Express identifica o handler de erro pela aridade (4 argumentos).
+// O Express reconhece o handler de erro pela aridade: manter os 4 parâmetros
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({ erro: err.message })
@@ -21,7 +21,6 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return res.status(400).json({ erro: mensagem })
   }
 
-  // JSON malformado no corpo da requisição
   if (err instanceof SyntaxError && 'body' in err) {
     return res.status(400).json({ erro: 'JSON inválido.' })
   }

@@ -72,8 +72,8 @@ describe('resumirFinanceiro', () => {
   it('conta o que entrou de parciais e o saldo em aberto; ignora canceladas', () => {
     const r = resumirFinanceiro([
       conta(1000, 1000, '2026-06-01', 'recebido'),
-      conta(500, 200, '2026-06-10', 'parcial'), // atrasada: 300 em aberto
-      conta(300, 0, '2026-06-20', 'pendente'), // a vencer
+      conta(500, 200, '2026-06-10', 'parcial'),
+      conta(300, 0, '2026-06-20', 'pendente'),
       conta(999, 0, '2026-06-01', 'cancelado'),
     ], HOJE)
     expect(r).toEqual({ total: 1800, recebido: 1200, aReceber: 600, atrasado: 300 })

@@ -86,9 +86,9 @@ describe('regraContasReceber', () => {
 
   it('faixas de atraso: até 7 alerta, depois crítico', () => {
     const r = regraContasReceber([
-      receber({ id: 1, dataVencimento: '2026-03-03' }), // 7 dias
-      receber({ id: 2, dataVencimento: '2026-03-02' }), // 8 dias
-      receber({ id: 3, dataVencimento: '2026-01-01' }), // > 30
+      receber({ id: 1, dataVencimento: '2026-03-03' }),
+      receber({ id: 2, dataVencimento: '2026-03-02' }),
+      receber({ id: 3, dataVencimento: '2026-01-01' }),
     ], HOJE)
     expect(r.map(n => [n.chave, n.severidade])).toEqual([
       ['contaReceber:1:atraso:f7', 'alerta'],

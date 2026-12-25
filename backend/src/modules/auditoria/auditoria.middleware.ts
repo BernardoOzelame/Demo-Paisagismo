@@ -2,24 +2,6 @@ import type { NextFunction, Request, Response } from 'express'
 import { contextoDe, lerInstantaneo, registrar } from './auditoria.service'
 import { resolverEvento } from './rotas'
 
-/**
- * Audita as mutações de um recurso. Montado DEPOIS de `autenticar`
- * (`api.use('/clientes', autenticar, auditarMutacoes, rotas)`), então só
- * requisições autenticadas chegam aqui.
- *
- * - GET e rotas não mapeadas passam direto, sem custo;
- * - para mutações sobre um registro, lê a linha antes do handler e de novo
- *   depois da resposta 2xx, e grava só o diff dos campos permitidos;
- * - o body da requisição nunca é gravado; da resposta só se usa o `id`
- *   (registro criado, pedido gerado na conversão etc.);
- * - grava no evento `finish`, depois da resposta enviada: uma falha aqui
- *   nunca muda o status que o usuário recebeu;
- * - respostas 4xx/5xx não geram registro.
- *
- * O "antes" é lido fora da transação do serviço: com duas edições simultâneas
- * do mesmo registro o diff pode incluir a mudança da outra. Para uma trilha
- * de demo é um compromisso aceitável em troca de não acoplar cada serviço.
- */
 export async function auditarMutacoes(req: Request, res: Response, next: NextFunction) {
   const recurso = req.baseUrl.split('/').pop() ?? ''
   const evento = resolverEvento(req.method, recurso, req.path)

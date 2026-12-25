@@ -38,7 +38,6 @@ const campos = {
 const minMenorQueMax = (d: { quantidadeMin?: number; quantidadeMax?: number | null }) =>
   d.quantidadeMax == null || d.quantidadeMin == null || d.quantidadeMax >= d.quantidadeMin
 
-// Note a ausência de `quantidade`: o saldo só muda por movimentação.
 export const produtoCriarSchema = z.object({
   ...campos,
   unidadeMedida: campos.unidadeMedida.default('UN'),
@@ -68,11 +67,9 @@ export const produtoListarSchema = z.object({
   idCategoria: idOpcional,
   status: z.enum(['ativo', 'inativo']).optional().catch(undefined),
   idProdutoMaster: idOpcional,
-  // "critico,zerado": lista separada por vírgula (atalhos do dashboard)
   situacaoEstoque: z.string().optional()
     .transform(s => (s ?? '').split(',').map(x => x.trim()).filter((x): x is (typeof SITUACOES)[number] =>
       (SITUACOES as readonly string[]).includes(x))),
-  // Busca para venda: produtos simples e variações (o pai é só agrupador)
   vendaveis: booleano.optional(),
   page: z.unknown().optional(),
   limit: z.unknown().optional(),
