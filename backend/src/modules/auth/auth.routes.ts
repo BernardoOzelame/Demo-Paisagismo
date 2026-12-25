@@ -2,7 +2,10 @@ import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { autenticar } from '../../middlewares/auth'
+import { AppError } from '../../utils/AppError'
 import { validar } from '../../utils/validacao'
+import { contextoDe, registrar } from '../auditoria/auditoria.service'
+import { truncar } from '../auditoria/sanitizacao'
 import * as AuthService from './auth.service'
 
 const loginSchema = z.object({
@@ -24,7 +27,20 @@ export const authRoutes = Router()
 
 authRoutes.post('/login', limiteLogin, async (req, res) => {
   const { email, senha } = validar(loginSchema, req.body)
-  res.json(await AuthService.login(email, senha))
+  let resultado: Awaited<ReturnType<typeof AuthService.login>>
+  try {
+    resultado = await AuthService.login(email, senha)
+  } catch (err) {
+    // Só o e-mail informado (truncado); a senha nunca. O rate limit acima
+    // limita quantos registros de falha um mesmo IP consegue gerar.
+    if (err instanceof AppError && err.statusCode === 401) {
+      await registrar({ ...contextoDe(req), acao: 'LOGIN_FALHA', entidade: 'usuario', resumo: null, extras: { email: truncar(email, 100) } })
+    }
+    throw err
+  }
+  const { usuario } = resultado
+  await registrar({ ...contextoDe(req), idUsuario: usuario.id, acao: 'LOGIN', entidade: 'usuario', idEntidade: usuario.id, resumo: usuario.nome })
+  res.json(resultado)
 })
 
 authRoutes.get('/me', autenticar, (req, res) => {

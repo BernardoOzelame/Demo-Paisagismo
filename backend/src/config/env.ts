@@ -29,6 +29,8 @@ const appSchema = dbSchema.extend({
   MAX_FILE_SIZE_MB: z.coerce.number().positive().max(50).default(10),
   APP_TIMEZONE: z.string().default('America/Sao_Paulo'),
   RECORRENCIA_CRON: z.string().default('0 6 * * *'),
+  // Dias que a trilha de auditoria é mantida antes do expurgo diário
+  AUDITORIA_RETENCAO_DIAS: z.coerce.number().int().min(1).max(3650).default(90),
   CRON_ENABLED: z
     .enum(['true', 'false'])
     .default('true')
