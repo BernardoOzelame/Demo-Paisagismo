@@ -12,7 +12,7 @@ registrarUsoDeCategoria('produtos', 'produto(s)', `status <> 'excluido'`)
  * Produto pai (com variações) não tem saldo próprio: mostra a soma das
  * variações. A situação do estoque é calculada na consulta.
  */
-const BASE_PRODUTO = `
+export const BASE_PRODUTO = `
   SELECT p.id, p.idProdutoMaster, master.nome AS produtoMasterNome,
          p.idCategoria, cat.nome AS categoriaNome,
          p.nome, p.codigo, p.descricao, p.nomeCientifico, p.unidadeMedida,
@@ -34,7 +34,7 @@ const BASE_PRODUTO = `
        GROUP BY idProdutoMaster
     ) f ON f.idProdutoMaster = p.id`
 
-const comSituacao = (sqlBase: string) => `
+export const comSituacao = (sqlBase: string) => `
   SELECT t.*,
          CASE WHEN t.controlaEstoque = 0 THEN NULL
               WHEN t.quantidade <= 0 THEN 'zerado'

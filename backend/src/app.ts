@@ -12,6 +12,7 @@ import { categoriasRoutes } from './modules/categorias/categorias.routes'
 import { clientesRoutes } from './modules/clientes/clientes.routes'
 import { contasPagarRoutes } from './modules/contasPagar/contasPagar.routes'
 import { contasReceberRoutes } from './modules/contasReceber/contasReceber.routes'
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes'
 import { notificacoesRoutes } from './modules/notificacoes/notificacoes.routes'
 import { orcamentosRoutes } from './modules/orcamentos/orcamentos.routes'
 import { pedidosRoutes } from './modules/pedidos/pedidos.routes'
@@ -41,6 +42,7 @@ export function criarApp() {
   const protegida = [autenticar, auditarMutacoes]
   const api = express.Router()
   api.use('/auth', authRoutes)
+  api.use('/dashboard', autenticar, dashboardRoutes)
   api.use('/clientes', ...protegida, clientesRoutes)
   api.use('/categorias', ...protegida, categoriasRoutes)
   api.use('/contas-pagar', ...protegida, contasPagarRoutes)

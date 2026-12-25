@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react'
 import { ToastProvider } from '@/components/ui/toast'
 import AppLayout from '@/components/layout/AppLayout'
 import Login from '@/pages/Login'
+const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Clientes = lazy(() => import('@/pages/clientes/Clientes'))
 const NovoCliente = lazy(() => import('@/pages/clientes/NovoCliente'))
 const DetalheCliente = lazy(() => import('@/pages/clientes/DetalheCliente'))
@@ -67,7 +68,8 @@ export default function App() {
               </RotaProtegida>
             }
           >
-            <Route index element={<Navigate to="/contas-pagar" replace />} />
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="dashboard" element={<Dashboard />} />
             <Route path="clientes" element={<Clientes />} />
             <Route path="clientes/novo" element={<NovoCliente />} />
             <Route path="clientes/:id" element={<DetalheCliente />} />

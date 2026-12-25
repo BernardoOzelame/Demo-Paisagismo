@@ -36,6 +36,9 @@ export async function listar(filtros: ContaListar) {
   const params: unknown[] = []
 
   switch (filtros.status) {
+    case 'emAberto':
+      where.push(`cp.status = 'pendente'`)
+      break
     case 'atrasado':
       where.push(`cp.status = 'pendente' AND cp.dataVencimento < ?`)
       params.push(dataHoje)

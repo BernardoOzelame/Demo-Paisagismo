@@ -26,8 +26,12 @@ export const contaQuitarSchema = z.object({
 
 export const STATUS_CONTA = ['pendente', 'atrasado', 'pago', 'cancelado'] as const
 
+// Filtro extra da listagem: 'emAberto' = pendente, vencida ou não (o card do
+// dashboard usa com `dataFim` = hoje + 7 dias).
+export const FILTROS_STATUS_CONTA = [...STATUS_CONTA, 'emAberto'] as const
+
 export const contaListarSchema = z.object({
-  status: z.enum(STATUS_CONTA).optional(),
+  status: z.enum(FILTROS_STATUS_CONTA).optional(),
   busca: z.string().optional(),
   idCategoria: idOpcional,
   dataInicio: dataIsoOpcional('Data inicial'),

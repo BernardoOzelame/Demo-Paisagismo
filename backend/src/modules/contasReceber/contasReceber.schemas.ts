@@ -34,8 +34,12 @@ export const recebimentoSchema = z.object({
 
 export const STATUS_CONTA_RECEBER = ['pendente', 'parcial', 'atrasado', 'recebido', 'cancelado'] as const
 
+// Filtro extra da listagem: 'emAberto' = pendente ou parcial, vencida ou não
+// (o card do dashboard usa com `dataFim` = hoje + 7 dias).
+export const FILTROS_STATUS_CONTA_RECEBER = [...STATUS_CONTA_RECEBER, 'emAberto'] as const
+
 export const contaReceberListarSchema = z.object({
-  status: z.enum(STATUS_CONTA_RECEBER).optional().catch(undefined),
+  status: z.enum(FILTROS_STATUS_CONTA_RECEBER).optional().catch(undefined),
   busca: z.string().optional(),
   idCliente: idOpcional,
   idCategoria: idOpcional,

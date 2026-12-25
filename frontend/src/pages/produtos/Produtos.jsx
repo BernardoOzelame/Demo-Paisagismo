@@ -1,5 +1,5 @@
 import { Fragment, useState, useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Plus, Search, Package, Tag, TrendingUp, ChevronDown, Trash2, Filter,
   Copy, Pencil, Upload, Loader2,
@@ -114,9 +114,15 @@ export default function Produtos() {
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [busca, setBusca] = useState('')
-  const [filtroStatus, setFiltroStatus] = useState('ativo')
-  const [filtroSituacao, setFiltroSituacao] = useState('')
-  const [showFilters, setShowFilters] = useState(false)
+  // O card de estoque do dashboard abre ?status=ativo&vendaveis=1&situacaoEstoque=zerado,critico
+  const [searchParams] = useSearchParams()
+  const situacaoInicial = searchParams.get('situacaoEstoque') || ''
+  const vendaveisInicial = searchParams.get('vendaveis') === '1'
+  const [filtroStatus, setFiltroStatus] = useState(searchParams.has('status') ? searchParams.get('status') : 'ativo')
+  const [filtroSituacao, setFiltroSituacao] = useState(situacaoInicial)
+  // Variações como linhas próprias (sem o produto pai, que só agrupa)
+  const [filtroVendaveis, setFiltroVendaveis] = useState(vendaveisInicial)
+  const [showFilters, setShowFilters] = useState(Boolean(situacaoInicial || vendaveisInicial || searchParams.has('status')))
   // Variações carregadas sob demanda ao expandir um produto pai: { [idPai]: [] | 'carregando' }
   const [variacoes, setVariacoes] = useState({})
   const [expandidos, setExpandidos] = useState({})
@@ -136,6 +142,7 @@ export default function Produtos() {
       if (buscaD) params.busca = buscaD
       if (filtroStatus) params.status = filtroStatus
       if (filtroSituacao) params.situacaoEstoque = filtroSituacao
+      if (filtroVendaveis) params.vendaveis = 1
       const { data } = await api.get('/produtos', { params })
       setProdutos(data.dados ?? [])
       setTotal(data.total ?? 0)
@@ -147,10 +154,10 @@ export default function Produtos() {
     }
     setVariacoes({})
     setExpandidos({})
-  }, [page, buscaD, filtroStatus, filtroSituacao])
+  }, [page, buscaD, filtroStatus, filtroSituacao, filtroVendaveis])
 
   useEffect(() => { carregar() }, [carregar])
-  useEffect(() => { setPage(1) }, [buscaD, filtroStatus, filtroSituacao])
+  useEffect(() => { setPage(1) }, [buscaD, filtroStatus, filtroSituacao, filtroVendaveis])
 
   const totalPages = Math.ceil(total / LIMIT)
 
@@ -226,7 +233,7 @@ export default function Produtos() {
     }]
   }
 
-  const filtrosAtivos = Boolean(busca || filtroStatus || filtroSituacao)
+  const filtrosAtivos = Boolean(busca || filtroStatus || filtroSituacao || filtroVendaveis)
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -303,6 +310,7 @@ export default function Produtos() {
               { value: 'zerado', label: 'Zerado' },
               { value: 'critico', label: 'Abaixo do mínimo' },
               { value: 'ok', label: 'OK' },
+              { value: 'zerado,critico', label: 'Atenção' },
             ].map(opt => (
               <FilterChip
                 key={opt.value || 'todos'}
@@ -312,6 +320,12 @@ export default function Produtos() {
                 {opt.label}
               </FilterChip>
             ))}
+          </div>
+
+          <div className="flex items-center gap-2 pl-4 border-l border-border">
+            <FilterChip active={filtroVendaveis} onClick={() => setFiltroVendaveis(v => !v)}>
+              Variações separadas
+            </FilterChip>
           </div>
         </div>
       )}
@@ -370,6 +384,11 @@ export default function Produtos() {
 
                         <td className="px-3 py-3 overflow-hidden">
                           <p className="font-medium leading-none truncate">{p.nome}</p>
+                          {p.produtoMasterNome && (
+                            <p className="text-[10px] text-muted-foreground mt-0.5 truncate">
+                              Variação de {p.produtoMasterNome}
+                            </p>
+                          )}
                           {p.nomeCientifico && (
                             <p className="text-xs italic text-muted-foreground mt-0.5 truncate">
                               {p.nomeCientifico}
