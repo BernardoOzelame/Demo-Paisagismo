@@ -31,6 +31,10 @@ const appSchema = dbSchema.extend({
   RECORRENCIA_CRON: z.string().default('0 6 * * *'),
   // Dias que a trilha de auditoria é mantida antes do expurgo diário
   AUDITORIA_RETENCAO_DIAS: z.coerce.number().int().min(1).max(3650).default(90),
+  // Quantos proxies reversos ficam na frente da API (nginx do front = 1;
+  // Caddy + nginx = 2). Errar para mais deixa o cliente forjar o IP;
+  // para menos faz todos os visitantes dividirem o mesmo limite de login.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   CRON_ENABLED: z
     .enum(['true', 'false'])
     .default('true')

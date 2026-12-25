@@ -29,7 +29,7 @@ export function criarApp() {
     .filter(Boolean)
 
   app.disable('x-powered-by')
-  app.set('trust proxy', 1) // IP real atrás de proxy, usado pelo rate limit
+  app.set('trust proxy', env().TRUST_PROXY) // IP real atrás de proxy: rate limit e auditoria
   app.use(helmet())
   app.use(cors({ origin: origens, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }))
   app.use(express.json({ limit: '1mb' }))

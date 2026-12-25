@@ -147,6 +147,7 @@ Ajuste principalmente:
 | `APP_TIMEZONE` | `America/Sao_Paulo` |
 | `SEED_ON_START` | `true` (é o que permite o reset diário, passo 11) |
 | `CRON_ENABLED` | `true` |
+| `TRUST_PROXY` | `2` (Caddy + nginx na frente da API; sem isso todos os visitantes dividem o mesmo limite de tentativas de login) |
 
 **8.2. `docker-compose.yml`:** troque, nele, a senha root do MySQL e a senha
 do usuário pelas novas (a do usuário tem que ser igual ao `DB_PASSWORD`).
