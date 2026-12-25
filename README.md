@@ -1,8 +1,8 @@
 # Paisagismo Demo
 
-Sistema de gestão para empresas de paisagismo, com cadastro de clientes e contas a pagar com **geração automática de contas recorrentes**.
+Sistema de gestão para empresas de paisagismo: clientes, projetos, orçamentos e pedidos, estoque, contas a pagar e a receber, notificações e trilha de auditoria.
 
-> Esta é uma versão de demonstração, para portfólio, de um sistema de gestão que desenvolvi. O código foi reduzido a três módulos, migrado para TypeScript no back-end e anonimizado: todos os dados são fictícios.
+> Esta é uma versão de demonstração, para portfólio, de um sistema de gestão que desenvolvi. O back-end foi migrado para TypeScript e revisado módulo a módulo (os bugs e falhas de segurança encontrados foram corrigidos), e tudo foi anonimizado: os dados são fictícios.
 
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-22-339933?logo=node.js&logoColor=white)
@@ -14,41 +14,78 @@ Sistema de gestão para empresas de paisagismo, com cadastro de clientes e conta
 
 ## O problema
 
-Empresas pequenas de serviços, como as de paisagismo, costumam controlar clientes e despesas em planilhas. As contas fixas (aluguel, internet, diaristas, licenciamento de veículos) precisam ser lançadas à mão todo mês, o que abre espaço para esquecimentos, lançamentos em dobro e pagamentos em atraso.
+Empresas pequenas de serviços, como as de paisagismo, costumam controlar tudo em planilhas: o orçamento enviado ao cliente, o pedido fechado, o material que sai do estoque, as parcelas a receber e as contas fixas do mês. As informações ficam espalhadas, o estoque nunca bate, parcelas são esquecidas e ninguém sabe dizer quanto um projeto já rendeu.
 
-O sistema centraliza o cadastro de clientes e o controle de contas a pagar. As contas recorrentes são lançadas sozinhas, na data certa e com a antecedência configurada, e o status de atraso fica sempre correto.
+O sistema junta esse ciclo: **orçamento → pedido → baixa no estoque → parcelas a receber → projeto**. Os números (saldo, status de atraso, estoque) são calculados pelo servidor, em transações, para nunca ficarem desatualizados.
 
 ## Funcionalidades
 
-**Login**
-- Autenticação com JWT e senha com hash bcrypt
-- Limite de tentativas por IP contra força bruta
-- Desativar um usuário revoga o acesso mesmo com o token ainda válido
+**Dashboard**
+- Indicadores calculados no servidor com uma única chamada: pedidos em aberto, contas a pagar e a receber em alerta, estoque crítico, projetos em andamento
+- Cada card leva para a lista com o mesmo filtro, então o número do card bate com o que aparece na lista
 
 **Clientes**
 - Pessoa física ou jurídica, com contatos e vários endereços (preenchimento automático pelo CEP via ViaCEP)
 - Busca por nome, e-mail, CPF/CNPJ ou telefone, com ou sem máscara
 - Exclusão lógica, que preserva o histórico
 
+**Projetos**
+- Status com regras de transição (que ajustam as datas de início e término), um ou mais clientes vinculados e anexos
+- Resumo financeiro do projeto (total, recebido, a receber, atrasado), com base nas contas a receber vinculadas
+- Não é possível excluir um projeto com saldo em aberto
+
+**Orçamentos e pedidos**
+- Itens com produtos do estoque; o preço vem do cadastro, não do navegador
+- Conversão de orçamento em pedido protegida contra execução dupla
+- O pedido baixa o estoque e gera as parcelas em contas a receber na mesma transação
+- Impressão de orçamento e pedido
+
+**Produtos e estoque**
+- Produtos com variações (ex.: vaso P/M/G), serviços, fotos (até 10 por produto) e busca de imagem na Wikipedia
+- Movimentações de entrada, saída e balanço com histórico (saldo anterior e posterior, usuário, motivo)
+- Situação do estoque (normal, crítico, zerado) por mínimo e máximo
+- Importação por planilha `.xlsx`, tudo ou nada
+
 **Contas a pagar**
 - Cadastro, edição, baixa (quitar) e cancelamento, com regras de transição de status
 - Status **atrasado calculado na consulta**: nunca fica desatualizado
-- Filtros por status, período, categoria e texto
-- **Anexos** (boletos, notas, comprovantes): até 5 por conta, com validação do conteúdo real do arquivo
+- **Anexos** (boletos, notas, comprovantes) com validação do conteúdo real do arquivo
 
 **Recorrências**
-- Frequências semanal, mensal e anual
-- Dia 31 ajustado ao último dia do mês, e 29/02 tratado em anos não bissextos
-- Antecedência configurável (ex.: lançar 5 dias antes do vencimento), data de início e de fim
-- Geração automática diária com **node-cron**, na subida do servidor (cobre o tempo em que ficou parado) e sob demanda pelo botão "Gerar agora"
+- Frequências semanal, mensal e anual; dia 31 ajustado ao fim do mês e 29/02 tratado em anos não bissextos
+- Antecedência configurável, data de início e de fim
+- Geração automática diária com **node-cron**, na subida do servidor e pelo botão "Gerar agora"
 - **Idempotente**: rodar várias vezes, ou ao mesmo tempo, nunca duplica contas
+
+**Contas a receber**
+- **Recebimentos parciais** (dinheiro, Pix, cartão, boleto, transferência, cheque) e estorno
+- Status pendente, parcial, recebido ou cancelado, derivado do valor recebido
+- O valor fica travado depois do primeiro recebimento, e só dá para cancelar depois de estornar o que entrou
+
+**Categorias**
+- Hierarquia de dois níveis (categoria e subcategoria), usada em contas e produtos
+- Uma categoria em uso não pode ser excluída
+
+**Notificações**
+- Avisos de contas vencendo ou vencidas e de estoque baixo, gerados periodicamente
+- Lidas e não lidas por usuário; o aviso some sozinho quando o problema é resolvido
+
+**Auditoria**
+- Registro de criações, alterações, exclusões e logins, com antes e depois só dos campos permitidos (nunca senhas)
+- Falhas ao gravar a auditoria não derrubam a operação do usuário
+- Expurgo automático dos registros antigos e tela de consulta com filtros
+
+**Usuários e acesso**
+- Login com JWT, senha com hash bcrypt e limite de tentativas por IP
+- Desativar um usuário revoga o acesso mesmo com o token ainda válido
+- Nesta demo **todos os usuários são administradores**: não há perfis de permissão
 
 ## Stack
 
 | Camada | Tecnologias |
 |---|---|
 | Front-end | React 18, Vite, React Router, Tailwind CSS, Radix UI, Axios |
-| Back-end | Node.js 22, Express 5, **TypeScript (strict)**, Zod, mysql2, node-cron, JWT, Multer |
+| Back-end | Node.js 22, Express 5, **TypeScript (strict)**, Zod, mysql2, node-cron, JWT, Multer, ExcelJS |
 | Banco | MySQL 8, migrations e seeds com Knex |
 | Qualidade | Vitest, ESLint (typescript-eslint, react-hooks), GitHub Actions |
 | Infra | Docker (multi-stage), nginx |
@@ -69,7 +106,7 @@ Acesse **http://localhost:8080** e entre com:
 |---|---|
 | `demo@paisagismo.dev` | `demo1234` |
 
-A cada subida, o container da API aplica as migrations pendentes e, como o compose define `SEED_ON_START=true`, recria os dados fictícios de demonstração. As contas das recorrências são geradas logo em seguida pelo próprio motor. Para manter os dados entre reinícios, remova `SEED_ON_START` do `docker-compose.yml`.
+A cada subida, o container da API aplica as migrations pendentes e, como o compose define `SEED_ON_START=true`, recria os dados fictícios de demonstração. Para manter os dados entre reinícios, remova `SEED_ON_START` do `docker-compose.yml`.
 
 ### Sem Docker
 
@@ -90,6 +127,10 @@ npm install
 npm run dev                 # http://localhost:5173 (proxy de /api para a porta 3001)
 ```
 
+### Publicar na internet
+
+O passo a passo para colocar a demo no ar de graça (Oracle Cloud Always Free, com HTTPS e reset diário dos dados) está em [docs/deploy-oracle.md](docs/deploy-oracle.md).
+
 ### Variáveis de ambiente (back-end)
 
 | Variável | Padrão | Descrição |
@@ -102,9 +143,11 @@ npm run dev                 # http://localhost:5173 (proxy de /api para a porta 
 | `JWT_EXPIRES_IN` | `5h` | Validade do token |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | Origens liberadas no CORS (separadas por vírgula) |
 | `MAX_FILE_SIZE_MB` | `10` | Tamanho máximo de anexo |
-| `APP_TIMEZONE` | `America/Sao_Paulo` | Fuso usado para "hoje" e para o cron |
-| `RECORRENCIA_CRON` | `0 6 * * *` | Horário da geração automática |
-| `CRON_ENABLED` | `true` | Desliga o agendador (réplicas extras, testes) |
+| `APP_TIMEZONE` | `America/Sao_Paulo` | Fuso usado para "hoje" e para os agendamentos |
+| `RECORRENCIA_CRON` | `0 6 * * *` | Horário da geração automática de recorrências |
+| `CRON_ENABLED` | `true` | Desliga os agendadores (réplicas extras, testes) |
+| `TRUST_PROXY` | `1` | Quantos proxies reversos ficam na frente da API (1 com o nginx do Docker; 2 com Caddy + nginx). Define o IP real usado no limite de login e na auditoria |
+| `AUDITORIA_RETENCAO_DIAS` | `90` | Dias que os registros de auditoria são mantidos antes do expurgo diário |
 
 As variáveis são validadas na inicialização: a API não sobe com configuração inválida.
 
@@ -120,35 +163,54 @@ As variáveis são validadas na inicialização: a API não sobe com configuraç
 
 ## Testes
 
-O foco dos testes é a geração de contas recorrentes, a parte com mais regras e mais risco do sistema.
+Os testes cobrem as partes com mais regras e mais risco: dinheiro, estoque, datas e concorrência.
 
-- **Unitários** (sem banco): virada de mês e de ano, dia 31 em meses de 30 dias e em fevereiro, ano bissexto, 29/02 na recorrência anual, semanal atravessando o ano, antecedência, data de fim, recuperação de ciclos atrasados e uma simulação do cron rodando todos os dias de janeiro a abril.
-- **Idempotência**: execução repetida e execuções simultâneas (cron + subida do servidor + botão) não duplicam contas, e uma conta cancelada não é recriada.
-- **Integração** (MySQL real, no CI): cinco execuções concorrentes contra o banco geram cada conta uma única vez; datas são lidas sem deslocamento de fuso; um erro de chave estrangeira é reportado em vez de silenciosamente ignorado.
+- **Unitários** (sem banco):
+  - calendário das recorrências (virada de mês e ano, dia 31, bissexto, antecedência);
+  - saldo de recebimentos parciais e estornos, em centavos;
+  - cálculo de totais, descontos e parcelas de pedidos;
+  - movimentação e situação de estoque;
+  - regras de status de projetos e de notificações;
+  - validação de URL no download de imagens.
+- **Integração** (MySQL real, no CI):
+  - recorrências concorrentes geram cada conta uma única vez;
+  - recebimento e estorno com bloqueio de linha;
+  - um orçamento convertido duas vezes ao mesmo tempo vira um único pedido;
+  - a baixa de estoque e as parcelas são desfeitas juntas no cancelamento;
+  - importação de planilha tudo ou nada;
+  - notificações resolvidas automaticamente;
+  - auditoria sem campos sensíveis e sem derrubar a operação.
 
 ```bash
-cd backend && npm test
+cd backend && npm test                 # unitários
+cd backend && TEST_DB=1 npm test       # unitários + integração (precisa de MySQL)
 ```
 
 ## Decisões técnicas
 
-**Idempotência garantida pelo banco.** Uma chave única em `(idRecorrencia, dataVencimento)` garante que uma recorrência gera no máximo uma conta por vencimento. O motor tenta inserir e trata apenas o erro de duplicidade (`ER_DUP_ENTRY`). Com isso não há corrida entre o cron, a subida do servidor e o botão manual, nem entre várias instâncias da API.
+**Dinheiro em centavos, estoque em milésimos.** Valores monetários são somados e divididos como inteiros (centavos), e quantidades de estoque como milésimos. Isso elimina erros de ponto flutuante, como parcelas que somadas não fecham o total.
+
+**Transações com bloqueio de linha.** Recebimentos, estornos, movimentações de estoque e conversão de orçamento usam `SELECT ... FOR UPDATE` dentro de uma transação. Duas requisições simultâneas não conseguem, por exemplo, receber além do saldo ou converter o mesmo orçamento duas vezes.
+
+**O banco como segunda barreira.** Além da validação na API, o MySQL tem `CHECK` (valor recebido entre zero e o total, estoque não negativo) e chaves únicas. Um bug na aplicação vira erro, e não dado corrompido.
+
+**Idempotência garantida pelo banco.** Uma chave única em `(idRecorrencia, dataVencimento)` garante que uma recorrência gera no máximo uma conta por vencimento. O motor tenta inserir e trata apenas o erro de duplicidade (`ER_DUP_ENTRY`).
 - `INSERT IGNORE` foi descartado porque transforma *qualquer* erro (chave estrangeira inválida, valor truncado) em aviso, e a conta simplesmente não é criada.
 - `ON DUPLICATE KEY UPDATE` foi descartado porque o driver mysql2 liga `CLIENT_FOUND_ROWS` por padrão, e aí `affectedRows` não distingue inserção de duplicata.
 
-**Cálculo de datas em funções puras.** As regras de calendário ([calendario.ts](backend/src/modules/recorrencias/calendario.ts)) trabalham com datas `AAAA-MM-DD` e recebem "hoje" por parâmetro. Não dependem do relógio, do fuso do servidor nem do banco, o que as torna determinísticas e fáceis de testar. O motor ([gerador.ts](backend/src/modules/recorrencias/gerador.ts)) depende de uma interface de repositório. Em produção ela é implementada com MySQL; nos testes, com uma versão em memória que reproduz a chave única.
+**Regras de negócio em funções puras.** Calendário ([calendario.ts](backend/src/modules/recorrencias/calendario.ts)), saldo ([saldo.ts](backend/src/modules/contasReceber/saldo.ts)), estoque ([estoque.ts](backend/src/modules/produtos/estoque.ts)) e cálculos de pedidos ([calculos.ts](backend/src/modules/pedidos/calculos.ts)) recebem tudo por parâmetro, inclusive "hoje". Não dependem do relógio nem do banco, o que as torna determinísticas e fáceis de testar.
 
-**Fuso explícito.** "Hoje" e o horário do cron usam `APP_TIMEZONE`, e não o fuso do servidor, que em hospedagens costuma ser UTC. O mysql2 está configurado com `dateStrings`, para que uma coluna `DATE` nunca vire um `Date` deslocado em um dia.
+**Fuso explícito.** "Hoje" e os agendamentos usam `APP_TIMEZONE`, e não o fuso do servidor, que em hospedagens costuma ser UTC. Nenhuma consulta usa `CURDATE()`. O mysql2 está configurado com `dateStrings`, para que uma coluna `DATE` nunca vire um `Date` deslocado em um dia.
 
-**"Atrasado" é derivado, não armazenado.** O status gravado é só `pendente`, `pago` ou `cancelado`. "Atrasado" é calculado na consulta comparando o vencimento com a data de hoje. Assim, uma leitura nunca precisa escrever no banco e o status nunca fica desatualizado.
+**Status derivados, não armazenados.** "Atrasado" é calculado na consulta comparando o vencimento com a data de hoje; "parcial" e "recebido" saem do valor recebido. Uma leitura nunca precisa escrever no banco, e o status nunca fica desatualizado.
 
-**Validação na borda com Zod.** Toda entrada passa por um schema, e campos que não estão nele são descartados. Isso impede, por exemplo, que uma requisição grave `status: 'pago'` direto no cadastro de uma conta.
+**Validação na borda com Zod.** Toda entrada passa por um schema, e campos que não estão nele são descartados. Isso impede que uma requisição grave `status: 'pago'` no cadastro de uma conta ou defina o preço de um item de pedido.
 
-**Anexos no banco (BLOB).** Para o volume desta aplicação (poucos arquivos pequenos por conta), guardar os anexos no MySQL simplifica backup, deploy e consistência: apagar a conta apaga os anexos, por chave estrangeira com `CASCADE`. Num volume maior, o caminho seria um object storage (S3 ou similar), guardando só a referência no banco. O conteúdo é conferido pela assinatura do arquivo (magic bytes), já que o tipo informado pelo navegador pode ser forjado.
+**Download de imagens sem SSRF.** A busca de fotos na Wikipedia só baixa de `https://upload.wikimedia.org`, sem seguir redirecionamentos, com limite de tempo e de tamanho.
 
-**Escopo do back-end em TypeScript, front-end em JavaScript.** A migração para TypeScript priorizou o back-end, onde ficam as regras de negócio. O front-end continua em JSX.
+**Anexos no banco (BLOB).** Para o volume desta aplicação, guardar os anexos no MySQL simplifica backup, deploy e consistência (apagar o registro apaga os anexos, por `CASCADE`). Num volume maior, o caminho seria um object storage. O tipo do arquivo é conferido pela assinatura (magic bytes), já que o tipo informado pelo navegador pode ser forjado.
 
-**Fora do escopo da demo.** O sistema original também tem projetos, orçamentos, pedidos, produtos, estoque, contas a receber, notificações e trilha de auditoria. Esses módulos foram removidos desta versão.
+**Back-end em TypeScript, front-end em JavaScript.** A migração para TypeScript priorizou o back-end, onde ficam as regras de negócio. O front-end continua em JSX.
 
 ## Estrutura
 
@@ -158,21 +220,16 @@ backend/
   src/
     config/           variáveis de ambiente validadas e pool do MySQL
     middlewares/      autenticação, upload e tratamento de erros
-    modules/
-      auth/           login
-      clientes/
-      contasPagar/
-      anexos/
-      categorias/
-      recorrencias/   calendario.ts (puro), gerador.ts (motor), repositório, CRUD
-    jobs/             agendador (node-cron)
+    modules/          um diretório por módulo: rotas, schemas (Zod), service e regras puras
+    jobs/             agendadores (node-cron): recorrências, notificações, expurgo
   tests/
     unit/
     integration/
 frontend/
   src/
-    pages/            login, clientes, contas a pagar, recorrências
+    pages/            uma pasta por módulo
     components/       layout e componentes de UI
+docs/                 deploy
 .github/workflows/    CI
 docker-compose.yml
 ```
