@@ -31,7 +31,7 @@ export default function Login() {
       const { data } = await api.post('/auth/login', { email, senha })
       localStorage.setItem('token', data.token)
       localStorage.setItem('nomeUsuario', data.usuario.nome)
-      navigate('/')
+      navigate('/dashboard')
     } catch (err) {
       setErros({ email: true, senha: true })
       toast({

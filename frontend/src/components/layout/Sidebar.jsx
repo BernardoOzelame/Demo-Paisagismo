@@ -1,9 +1,10 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Users, FolderKanban, ArrowUpCircle, Repeat, LogOut, Leaf, User, Tags, ArrowDownCircle, Package, Bell, FileText, ShoppingCart } from 'lucide-react'
+import { LayoutDashboard, Users, FolderKanban, ArrowUpCircle, Repeat, LogOut, Leaf, User, Tags, ArrowDownCircle, Package, Bell, FileText, ShoppingCart } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SinoNotificacoes from './SinoNotificacoes'
 
 const NAV = [
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/clientes', icon: Users, label: 'Clientes' },
   { to: '/projetos', icon: FolderKanban, label: 'Projetos' },
   { to: '/orcamentos', icon: FileText, label: 'Orçamentos' },

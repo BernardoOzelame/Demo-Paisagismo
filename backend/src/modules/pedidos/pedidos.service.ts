@@ -129,7 +129,7 @@ export function extrairEndereco<T extends RowDataPacket>(linha: T) {
  * - `statusPagamento`: sempre calculado a partir das parcelas.
  * O `?` é a data de hoje (para "atrasado").
  */
-const BASE_PEDIDO = `
+export const BASE_PEDIDO = `
   SELECT p.id, p.idCliente, p.idOrcamento, p.data, p.subtotal, p.descontoTipo, p.descontoValor,
          p.desconto, p.total, p.formaPagamento, p.observacao, p.dataCancelamento, p.idUsuario,
          p.created_at, p.updated_at,

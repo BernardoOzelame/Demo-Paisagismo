@@ -56,6 +56,9 @@ export async function listar(filtros: ContaReceberListar) {
   const params: unknown[] = []
 
   switch (filtros.status) {
+    case 'emAberto':
+      where.push(`cr.status IN ('pendente', 'parcial')`)
+      break
     case 'atrasado':
       where.push(`cr.status IN ('pendente', 'parcial') AND cr.dataVencimento < ?`)
       params.push(dataHoje)

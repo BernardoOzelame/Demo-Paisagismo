@@ -43,6 +43,9 @@ export default function ContasPagar() {
     const toast = useToast()
     const [searchParams] = useSearchParams()
     const statusInicial = searchParams.get('status') || ''
+    // Os cards do dashboard abrem a lista com o mesmo filtro que contam
+    const dataInicioInicial = searchParams.get('dataInicio') || ''
+    const dataFimInicial = searchParams.get('dataFim') || ''
 
     const [contas, setContas] = useState([])
     const [total, setTotal] = useState(0)
@@ -50,9 +53,9 @@ export default function ContasPagar() {
     const [page, setPage] = useState(1)
     const [busca, setBusca] = useState('')
     const [filtroStatus, setFiltroStatus] = useState(statusInicial)
-    const [dataInicio, setDataInicio] = useState('')
-    const [dataFim, setDataFim] = useState('')
-    const [showFilters, setShowFilters] = useState(Boolean(statusInicial))
+    const [dataInicio, setDataInicio] = useState(dataInicioInicial)
+    const [dataFim, setDataFim] = useState(dataFimInicial)
+    const [showFilters, setShowFilters] = useState(Boolean(statusInicial || dataInicioInicial || dataFimInicial))
     const [pagando, setPagando] = useState(null) // id da conta sendo paga
     const LIMIT = 30
 
@@ -148,6 +151,7 @@ export default function ContasPagar() {
                         <span className="text-[12px] text-muted-foreground whitespace-nowrap">Status</span>
                         {[
                             { value: '', label: 'Todos' },
+                            { value: 'emAberto', label: 'Em aberto' },
                             { value: 'pendente', label: 'Pendente' },
                             { value: 'atrasado', label: 'Atrasado' },
                             { value: 'pago', label: 'Pago' },

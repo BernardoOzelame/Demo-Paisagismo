@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, Search, ShoppingCart, Filter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,17 +29,20 @@ function FilterChip({ active, onClick, children }) {
 
 export default function Pedidos() {
   const navigate = useNavigate()
+  // Os cards do dashboard abrem a lista já filtrada (?status=...)
+  const [searchParams] = useSearchParams()
+  const statusInicial = searchParams.get('status') || ''
 
   const [pedidos, setPedidos] = useState([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [busca, setBusca] = useState('')
-  const [filtroStatus, setFiltroStatus] = useState('')
+  const [filtroStatus, setFiltroStatus] = useState(statusInicial)
   const [filtroPagamento, setFiltroPagamento] = useState('')
   const [dataInicio, setDataInicio] = useState('')
   const [dataFim, setDataFim] = useState('')
-  const [showFilters, setShowFilters] = useState(false)
+  const [showFilters, setShowFilters] = useState(Boolean(statusInicial))
 
   const buscaD = useDebounce(busca, 400)
 
