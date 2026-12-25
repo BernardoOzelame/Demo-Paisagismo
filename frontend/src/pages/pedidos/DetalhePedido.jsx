@@ -77,7 +77,9 @@ export default function DetalhePedido() {
   const sts = statusPedidoConfig(pedido.status)
   const pgto = statusPagamentoConfig(pedido.statusPagamento)
   const StatusIcon = sts.icon
-  const statusSelecionado = STATUS_PEDIDO_FLUXO.includes(pedido.statusGravado) ? pedido.statusGravado : pedido.status
+  // "atendido" pode vir das parcelas (todas recebidas) sem estar gravado: aí a
+  // situação é consequência do pagamento e só muda se um recebimento for estornado.
+  const atendidoPeloPagamento = pedido.status === 'atendido' && pedido.statusGravado !== 'atendido'
   const saldo = Math.max(0, Math.round((Number(pedido.total) - Number(pedido.totalRecebido || 0)) * 100) / 100)
   const progresso = pedido.total > 0 ? Math.min(100, (Number(pedido.totalRecebido || 0) / pedido.total) * 100) : 0
   const parcelas = pedido.parcelas ?? []
@@ -248,7 +250,7 @@ export default function DetalhePedido() {
                   )}
                 </>
               ) : (
-                <Select value={statusSelecionado} onValueChange={alterarStatus} disabled={salvando}>
+                <Select value={pedido.status} onValueChange={alterarStatus} disabled={salvando || atendidoPeloPagamento}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {STATUS_PEDIDO_FLUXO.map(s => (
@@ -257,7 +259,11 @@ export default function DetalhePedido() {
                   </SelectContent>
                 </Select>
               )}
-              <p className="text-xs text-muted-foreground">{sts.descricao}</p>
+              <p className="text-xs text-muted-foreground">
+                {atendidoPeloPagamento
+                  ? 'Todas as parcelas foram recebidas. Para mudar a situação, estorne um recebimento.'
+                  : sts.descricao}
+              </p>
             </CardContent>
           </Card>
 

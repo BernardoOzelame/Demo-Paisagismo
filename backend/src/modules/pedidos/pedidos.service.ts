@@ -343,6 +343,11 @@ export async function criar(dados: PedidoCriar, idUsuario?: number) {
 export async function atualizarStatus(id: number, status: 'emAberto' | 'aguardandoPagamento' | 'atendido') {
   const atual = await buscarPorId(id)
   if (atual.statusGravado === 'cancelado') throw new AppError('Pedido cancelado não pode mudar de situação.')
+  // Com todas as parcelas recebidas o pedido é "atendido" por cálculo; gravar
+  // outra situação não teria efeito visível, então é recusado.
+  if (atual.status === 'atendido' && atual.statusGravado !== 'atendido' && status !== 'atendido') {
+    throw new AppError('Todas as parcelas foram recebidas: o pedido está atendido. Estorne um recebimento para mudar a situação.')
+  }
   const [r] = await pool.query<ResultSetHeader>(
     `UPDATE pedidos SET status = ? WHERE id = ? AND status <> 'cancelado'`,
     [status, id],

@@ -112,6 +112,8 @@ describe.skipIf(!habilitado)('orçamentos e pedidos no MySQL', () => {
     const prod = await novoProduto({ quantidadeInicial: 2 })
     const p = await novoPedido([{ idProduto: prod.id, quantidade: 1 }], { pagamento: aVista(true) })
     expect(p).toMatchObject({ status: 'atendido', statusGravado: 'aguardandoPagamento', statusPagamento: 'pago', totalRecebido: 10 })
+    // Atendido por pagamento: trocar a situação não teria efeito, então é recusado
+    await expect(pedidos.atualizarStatus(p.id, 'emAberto')).rejects.toThrow(/estorne um recebimento/i)
     // Estornar o recebimento volta o pedido para aguardando
     const conta = await contas.buscarPorId(p.parcelas[0]!.id)
     await contas.estornar(conta.id, (conta.recebimentos[0] as { id: number }).id)
