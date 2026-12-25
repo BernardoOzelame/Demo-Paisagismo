@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Users, FolderKanban, ArrowUpCircle, Repeat, LogOut, Leaf, User, Tags, ArrowDownCircle, Package, Bell, FileText, ShoppingCart } from 'lucide-react'
+import { Users, FolderKanban, ArrowUpCircle, Repeat, LogOut, Leaf, User, Tags, ArrowDownCircle, Package, Bell, FileText, ShoppingCart, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SinoNotificacoes from './SinoNotificacoes'
 
@@ -15,6 +15,7 @@ const NAV = [
   { to: '/categorias', icon: Tags, label: 'Categorias' },
   { to: '/usuarios', icon: User, label: 'Usuários' },
   { to: '/notificacoes', icon: Bell, label: 'Notificações' },
+  { to: '/auditoria', icon: ShieldCheck, label: 'Auditoria' },
 ]
 
 export default function Sidebar() {

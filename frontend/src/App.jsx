@@ -35,6 +35,7 @@ const Pedidos = lazy(() => import('@/pages/pedidos/Pedidos'))
 const NovoPedido = lazy(() => import('@/pages/pedidos/NovoPedido'))
 const DetalhePedido = lazy(() => import('@/pages/pedidos/DetalhePedido'))
 const ImprimirPedido = lazy(() => import('@/pages/pedidos/ImprimirPedido'))
+const Auditoria = lazy(() => import('@/pages/auditoria/Auditoria'))
 
 // Cada página vira um chunk separado, carregado na primeira visita.
 function Carregando() {
@@ -104,6 +105,7 @@ export default function App() {
             <Route path="usuarios/:id" element={<DetalheUsuario />} />
             <Route path="usuarios/:id/editar" element={<NovoUsuario />} />
             <Route path="notificacoes" element={<Notificacoes />} />
+            <Route path="auditoria" element={<Auditoria />} />
           </Route>
 
           {/* Impressões ficam fora do AppLayout (sem sidebar), mas exigem login */}

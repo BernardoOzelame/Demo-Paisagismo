@@ -56,6 +56,7 @@ export async function seed(knex: Knex): Promise<void> {
   await knex('categorias').del()
   await knex('enderecos').del()
   await knex('clientes').del()
+  await knex('auditoria').del() // FK para usuarios
   await knex('usuarios').del()
 
   await knex('usuarios').insert([
@@ -214,8 +215,22 @@ export async function seed(knex: Knex): Promise<void> {
     }
   }
 
-  // Contas a receber: cobrem todos os status, inclusive recebimento parcial
   const [idUsuarioDemo] = (await knex('usuarios').where({ email: USUARIO_DEMO.email }).pluck('id')) as number[]
+
+  // Alguns eventos fictícios de auditoria (a trilha real começa quando a API sobe)
+  const primeiroCliente = (await knex('clientes').orderBy('id').first('id', 'nome')) as { id: number; nome: string }
+  const antigo = (dias: number) => knex.raw('NOW() - INTERVAL ? DAY', [dias])
+  await knex('auditoria').insert([
+    { idUsuario: idUsuarioDemo, acao: 'LOGIN', entidade: 'usuario', idEntidade: idUsuarioDemo, resumo: 'Usuário Demo', ip: '203.0.113.10', userAgent: 'Mozilla/5.0 (demo)', criadoEm: antigo(3) },
+    { idUsuario: idUsuarioDemo, acao: 'CRIAR', entidade: 'cliente', idEntidade: primeiroCliente.id, resumo: primeiroCliente.nome,
+      detalhes: JSON.stringify({ antes: {}, depois: { nome: primeiroCliente.nome, status: 'ativo' } }), ip: '203.0.113.10', userAgent: 'Mozilla/5.0 (demo)', criadoEm: antigo(3) },
+    { idUsuario: idUsuarioDemo, acao: 'ATUALIZAR', entidade: 'cliente', idEntidade: primeiroCliente.id, resumo: primeiroCliente.nome,
+      detalhes: JSON.stringify({ antes: { telefone: '(11) 0000-0001' }, depois: { telefone: '(11) 0000-0002' } }), ip: '203.0.113.10', userAgent: 'Mozilla/5.0 (demo)', criadoEm: antigo(1) },
+    { idUsuario: null, acao: 'LOGIN_FALHA', entidade: 'usuario', idEntidade: null, resumo: null,
+      detalhes: JSON.stringify({ email: 'alguem@example.com' }), ip: '198.51.100.7', userAgent: 'curl/8.0', criadoEm: antigo(1) },
+  ])
+
+  // Contas a receber: cobrem todos os status, inclusive recebimento parcial
   const servico = idsCategoria['Manutenção de jardins']
   const projeto = idsCategoria['Projeto paisagístico']
   const receber = async (
