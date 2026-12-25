@@ -9,7 +9,7 @@ import api from '@/services/api'
 
 const MAX_ANEXOS_PADRAO = 5
 
-// Espelha as regras do middleware de upload do backend (middlewares/upload.js).
+// Espelha as regras do middleware de upload do backend (middlewares/upload.ts).
 const MIME_IMAGENS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const MIME_PERMITIDOS = [
     ...MIME_IMAGENS,
