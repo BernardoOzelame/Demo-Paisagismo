@@ -127,10 +127,6 @@ npm install
 npm run dev                 # http://localhost:5173 (proxy de /api para a porta 3001)
 ```
 
-### Publicar na internet
-
-O passo a passo para colocar a demo no ar de graça (VM do nível gratuito do Google Cloud, com HTTPS e reset diário dos dados) está em [docs/deploy-google-cloud.md](docs/deploy-google-cloud.md).
-
 ### Variáveis de ambiente (back-end)
 
 | Variável | Padrão | Descrição |
@@ -229,7 +225,6 @@ frontend/
   src/
     pages/            uma pasta por módulo
     components/       layout e componentes de UI
-docs/                 deploy
 .github/workflows/    CI
 docker-compose.yml
 ```
