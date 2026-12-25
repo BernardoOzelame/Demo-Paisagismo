@@ -120,14 +120,17 @@ export async function gerarModelo(): Promise<Buffer> {
   listas.getColumn(3).values = ['Sim/Não', 'Sim', 'Não']
   listas.getColumn(4).values = ['Status', ...STATUS]
 
+  // Uma validação por intervalo da coluna, e não por célula: ao juntar células
+  // soltas, o ExcelJS ordena os endereços como texto ("D10" antes de "D2") e
+  // gera intervalos sobrepostos (D10:D500 e D2:D500), que o Excel considera
+  // conteúdo corrompido e pede para "reparar" o arquivo.
+  const validacoes = (aba as unknown as { dataValidations: { add(intervalo: string, v: ExcelJS.DataValidation): void } }).dataValidations
   const validar = (chave: Chave, formula: string, mensagem: string) => {
     const letra = aba.getColumn(COLUNAS.findIndex(c => c.chave === chave) + 1).letter
-    for (let linha = 2; linha <= LINHAS_VALIDADAS; linha++) {
-      aba.getCell(`${letra}${linha}`).dataValidation = {
-        type: 'list', allowBlank: true, formulae: [formula],
-        showErrorMessage: true, errorStyle: 'warning', errorTitle: 'Valor não previsto', error: mensagem,
-      }
-    }
+    validacoes.add(`${letra}2:${letra}${LINHAS_VALIDADAS}`, {
+      type: 'list', allowBlank: true, formulae: [formula],
+      showErrorMessage: true, errorStyle: 'warning', errorTitle: 'Valor não previsto', error: mensagem,
+    })
   }
   if (nomesCategorias.length) {
     validar('categoria', `${ABA_LISTAS}!$A$2:$A$${nomesCategorias.length + 1}`, 'Use o nome de uma categoria cadastrada.')

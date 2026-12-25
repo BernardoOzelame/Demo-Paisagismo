@@ -3,6 +3,7 @@
  * importação atômica. Roda com TEST_DB=1 (ver recorrencias.mysql.test.ts).
  */
 import ExcelJS from 'exceljs'
+import JSZip from 'jszip'
 import type { Pool, RowDataPacket } from 'mysql2/promise'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -145,5 +146,16 @@ describe.skipIf(!habilitado)('produtos e estoque no MySQL', () => {
     ])
     const [[c]] = await pool.query<RowDataPacket[]>(`SELECT COUNT(*) AS n FROM produtos WHERE codigo LIKE 'TST-IMP-OK%'`)
     expect(Number(c!.n)).toBe(0)
+  })
+
+  it('modelo de importação abre no Excel: validações sem intervalos sobrepostos', async () => {
+    const zip = await JSZip.loadAsync(await importacao.gerarModelo())
+    const xml = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
+    const sqrefs = [...xml.matchAll(/<dataValidation [^>]*sqref="([^"]+)"/g)].map(m => m[1]!)
+    // Uma validação por coluna (categoria, unidade, controla estoque, status)
+    expect(sqrefs).toHaveLength(4)
+    const colunas = sqrefs.map(r => r.replace(/[0-9]/g, '').split(':')[0])
+    expect(new Set(colunas).size).toBe(sqrefs.length)
+    sqrefs.forEach(r => expect(r).toMatch(/^(?<col>[A-Z]+)2:\k<col>500$/))
   })
 })
