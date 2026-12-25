@@ -2,7 +2,7 @@
 
 Sistema de gestão para empresas de paisagismo: clientes, projetos, orçamentos e pedidos, estoque, contas a pagar e a receber, notificações e trilha de auditoria.
 
-> Esta é uma versão de demonstração, para portfólio, de um sistema de gestão que desenvolvi. O back-end foi migrado para TypeScript e revisado módulo a módulo (os bugs e falhas de segurança encontrados foram corrigidos), e tudo foi anonimizado: os dados são fictícios.
+> Esta é uma versão de demonstração, para portfólio, de um sistema de gestão que desenvolvi. Todos os dados foram anonimizado (são fictícios).
 
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-22-339933?logo=node.js&logoColor=white)
@@ -146,67 +146,6 @@ npm run dev                 # http://localhost:5173 (proxy de /api para a porta 
 | `AUDITORIA_RETENCAO_DIAS` | `90` | Dias que os registros de auditoria são mantidos antes do expurgo diário |
 
 As variáveis são validadas na inicialização: a API não sobe com configuração inválida.
-
-### Scripts
-
-| Back-end | |
-|---|---|
-| `npm run dev` | API com recarga automática (tsx) |
-| `npm test` | Testes (os de integração rodam com `TEST_DB=1`) |
-| `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
-| `npm run db:migrate` / `db:rollback` / `db:seed` | Banco de dados |
-| `npm run build` | Compila para `dist/` |
-
-## Testes
-
-Os testes cobrem as partes com mais regras e mais risco: dinheiro, estoque, datas e concorrência.
-
-- **Unitários** (sem banco):
-  - calendário das recorrências (virada de mês e ano, dia 31, bissexto, antecedência);
-  - saldo de recebimentos parciais e estornos, em centavos;
-  - cálculo de totais, descontos e parcelas de pedidos;
-  - movimentação e situação de estoque;
-  - regras de status de projetos e de notificações;
-  - validação de URL no download de imagens.
-- **Integração** (MySQL real, no CI):
-  - recorrências concorrentes geram cada conta uma única vez;
-  - recebimento e estorno com bloqueio de linha;
-  - um orçamento convertido duas vezes ao mesmo tempo vira um único pedido;
-  - a baixa de estoque e as parcelas são desfeitas juntas no cancelamento;
-  - importação de planilha tudo ou nada;
-  - notificações resolvidas automaticamente;
-  - auditoria sem campos sensíveis e sem derrubar a operação.
-
-```bash
-cd backend && npm test                 # unitários
-cd backend && TEST_DB=1 npm test       # unitários + integração (precisa de MySQL)
-```
-
-## Decisões técnicas
-
-**Dinheiro em centavos, estoque em milésimos.** Valores monetários são somados e divididos como inteiros (centavos), e quantidades de estoque como milésimos. Isso elimina erros de ponto flutuante, como parcelas que somadas não fecham o total.
-
-**Transações com bloqueio de linha.** Recebimentos, estornos, movimentações de estoque e conversão de orçamento usam `SELECT ... FOR UPDATE` dentro de uma transação. Duas requisições simultâneas não conseguem, por exemplo, receber além do saldo ou converter o mesmo orçamento duas vezes.
-
-**O banco como segunda barreira.** Além da validação na API, o MySQL tem `CHECK` (valor recebido entre zero e o total, estoque não negativo) e chaves únicas. Um bug na aplicação vira erro, e não dado corrompido.
-
-**Idempotência garantida pelo banco.** Uma chave única em `(idRecorrencia, dataVencimento)` garante que uma recorrência gera no máximo uma conta por vencimento. O motor tenta inserir e trata apenas o erro de duplicidade (`ER_DUP_ENTRY`).
-- `INSERT IGNORE` foi descartado porque transforma *qualquer* erro (chave estrangeira inválida, valor truncado) em aviso, e a conta simplesmente não é criada.
-- `ON DUPLICATE KEY UPDATE` foi descartado porque o driver mysql2 liga `CLIENT_FOUND_ROWS` por padrão, e aí `affectedRows` não distingue inserção de duplicata.
-
-**Regras de negócio em funções puras.** Calendário ([calendario.ts](backend/src/modules/recorrencias/calendario.ts)), saldo ([saldo.ts](backend/src/modules/contasReceber/saldo.ts)), estoque ([estoque.ts](backend/src/modules/produtos/estoque.ts)) e cálculos de pedidos ([calculos.ts](backend/src/modules/pedidos/calculos.ts)) recebem tudo por parâmetro, inclusive "hoje". Não dependem do relógio nem do banco, o que as torna determinísticas e fáceis de testar.
-
-**Fuso explícito.** "Hoje" e os agendamentos usam `APP_TIMEZONE`, e não o fuso do servidor, que em hospedagens costuma ser UTC. Nenhuma consulta usa `CURDATE()`. O mysql2 está configurado com `dateStrings`, para que uma coluna `DATE` nunca vire um `Date` deslocado em um dia.
-
-**Status derivados, não armazenados.** "Atrasado" é calculado na consulta comparando o vencimento com a data de hoje; "parcial" e "recebido" saem do valor recebido. Uma leitura nunca precisa escrever no banco, e o status nunca fica desatualizado.
-
-**Validação na borda com Zod.** Toda entrada passa por um schema, e campos que não estão nele são descartados. Isso impede que uma requisição grave `status: 'pago'` no cadastro de uma conta ou defina o preço de um item de pedido.
-
-**Download de imagens sem SSRF.** A busca de fotos na Wikipedia só baixa de `https://upload.wikimedia.org`, sem seguir redirecionamentos, com limite de tempo e de tamanho.
-
-**Anexos no banco (BLOB).** Para o volume desta aplicação, guardar os anexos no MySQL simplifica backup, deploy e consistência (apagar o registro apaga os anexos, por `CASCADE`). Num volume maior, o caminho seria um object storage. O tipo do arquivo é conferido pela assinatura (magic bytes), já que o tipo informado pelo navegador pode ser forjado.
-
-**Back-end em TypeScript, front-end em JavaScript.** A migração para TypeScript priorizou o back-end, onde ficam as regras de negócio. O front-end continua em JSX.
 
 ## Estrutura
 
