@@ -44,7 +44,9 @@ export function ItensEditaveis({
       {itens.map(item => {
         const qtd = Number(item.quantidade) || 0
         const subtotal = Math.round(item.precoVenda * qtd * 100) / 100
-        const semSaldo = item.controlaEstoque && item.estoqueDisp != null && qtd > Number(item.estoqueDisp)
+        // controlaEstoque vem do MySQL como 0/1: sem o Boolean, {0 && ...} desenharia um "0"
+        const mostraSaldo = Boolean(item.controlaEstoque) && item.estoqueDisp != null
+        const semSaldo = mostraSaldo && qtd > Number(item.estoqueDisp)
         return (
           <div key={item.idProduto} className="rounded-lg bg-secondary/50 overflow-hidden">
             <div className={`${GRADE} px-3 py-2.5`}>
@@ -52,7 +54,7 @@ export function ItensEditaveis({
                 <p className="text-sm font-medium truncate">{item.nome}</p>
                 <p className="text-xs text-muted-foreground truncate">
                   {[item.codigo, item.unidadeMedida].filter(Boolean).join(' · ')}
-                  {item.controlaEstoque && item.estoqueDisp != null && (
+                  {mostraSaldo && (
                     <span className={semSaldo ? 'text-amber-600' : ''}>
                       {' · '}Estoque: {formatQuantity(item.estoqueDisp)} {item.unidadeMedida}
                     </span>

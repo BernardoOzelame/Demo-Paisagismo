@@ -72,7 +72,13 @@ export async function listar(filtros: OrcamentoListar) {
     `${BASE_ORCAMENTO} WHERE ${clausula} ORDER BY o.data DESC, o.id DESC LIMIT ? OFFSET ?`,
     [dataHoje, ...params, limit, offset],
   )
-  return { dados, total: Number(contagem?.total ?? 0), page, limit }
+  // O MySQL devolve a condição como 0/1; no React, {0 && ...} desenha um "0" na tela
+  return {
+    dados: dados.map(o => ({ ...o, vencido: Boolean(o.vencido) })),
+    total: Number(contagem?.total ?? 0),
+    page,
+    limit,
+  }
 }
 
 export async function buscarPorId(id: number) {
