@@ -1,21 +1,21 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Users, FolderKanban, ArrowUpCircle, Repeat, LogOut, Leaf, User, Tags, ArrowDownCircle, Package, Bell, FileText, ShoppingCart, ShieldCheck } from 'lucide-react'
+import { LayoutDashboard, Users, FolderKanban, ArrowUpCircle, LogOut, Leaf, User, Tags, ArrowDownCircle, Package, FileText, ShoppingCart, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SinoNotificacoes from './SinoNotificacoes'
 
+// Mesma ordem do sistema original. Recorrências abre pelo botão em Contas a
+// pagar e Notificações pelo sino, como lá; Auditoria é o único item novo.
 const NAV = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/clientes', icon: Users, label: 'Clientes' },
   { to: '/projetos', icon: FolderKanban, label: 'Projetos' },
+  { to: '/clientes', icon: Users, label: 'Clientes' },
   { to: '/orcamentos', icon: FileText, label: 'Orçamentos' },
   { to: '/pedidos', icon: ShoppingCart, label: 'Pedidos' },
-  { to: '/contas-pagar', icon: ArrowUpCircle, label: 'Contas a pagar', end: true },
-  { to: '/contas-pagar/recorrencias', icon: Repeat, label: 'Recorrências' },
-  { to: '/contas-receber', icon: ArrowDownCircle, label: 'Contas a receber' },
   { to: '/produtos', icon: Package, label: 'Produtos' },
   { to: '/categorias', icon: Tags, label: 'Categorias' },
+  { to: '/contas-pagar', icon: ArrowUpCircle, label: 'Contas a pagar' },
+  { to: '/contas-receber', icon: ArrowDownCircle, label: 'Contas a receber' },
   { to: '/usuarios', icon: User, label: 'Usuários' },
-  { to: '/notificacoes', icon: Bell, label: 'Notificações' },
   { to: '/auditoria', icon: ShieldCheck, label: 'Auditoria' },
 ]
 
