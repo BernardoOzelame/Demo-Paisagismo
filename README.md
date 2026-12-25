@@ -129,7 +129,7 @@ npm run dev                 # http://localhost:5173 (proxy de /api para a porta 
 
 ### Publicar na internet
 
-O passo a passo para colocar a demo no ar de graça (Oracle Cloud Always Free, com HTTPS e reset diário dos dados) está em [docs/deploy-oracle.md](docs/deploy-oracle.md).
+O passo a passo para colocar a demo no ar de graça (VM do nível gratuito do Google Cloud, com HTTPS e reset diário dos dados) está em [docs/deploy-google-cloud.md](docs/deploy-google-cloud.md).
 
 ### Variáveis de ambiente (back-end)
 
